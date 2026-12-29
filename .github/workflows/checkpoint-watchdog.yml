@@ -1,0 +1,41 @@
+name: Claude checkpoint watchdog
+
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  check-checkpoint:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Check checkpoint freshness
+        id: check
+        continue-on-error: true
+        run: |
+          python tools/checkpoint_watchdog.py --max-age-minutes 45
+          
+      - name: Open or update recovery issue
+        if: steps.check.outcome == 'failure'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          title="Claude checkpoint stale — recovery required"
+          body="The repository checkpoint watchdog detected a missing, malformed, or stale in-progress checkpoint.\n\nCheck HANDOFF/CLAUDE_CURRENT_STATE.md, HANDOFF/CLAUDE_WORK_LOG.md, HANDOFF/CLAUDE_BLOCKERS.md, and inspect git history and working-tree state on Claude's machine. This alert does not prove Claude crashed; it means no fresh remote checkpoint was recorded within the allowed window.\n\nDo not discard uncommitted work."
+          existing=$(gh issue list --state open --search "\"$title\" in:title" --json number --jq '.[0].number')
+          if [ -n "$existing" ]; then
+            gh issue comment "$existing" --body "$body"
+          else
+            gh issue create --title "$title" --body "$body"
+          fi
+          
+      - name: Report healthy checkpoint
+        if: steps.check.outcome == 'success'
+        run: echo "Checkpoint is fresh or Claude is not marked as actively working."
