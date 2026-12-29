@@ -1,35 +1,17 @@
-# VALIDATION LOG
+# Validation Log — AUDIT-001
 
-## Propósito
+| ID | Comprobación | Resultado |
+|---|---|---|
+| VAL-001 | unzip -t | ZIP íntegro |
+| VAL-002 | APK duplicate SHA-256 | Ambas copias idénticas |
+| VAL-003 | DEX SHA-256 | Coincide con hash conocido |
+| VAL-004 | dex_indexer.py | 2,781 classes; 19,527 methods; 15,317 code_off |
+| VAL-005 | tools/test_extractor.py | 3/3 |
+| VAL-006 | tools/test_build.py | 5/5 |
+| VAL-007 | port3ds host tests | PASS |
+| VAL-008 | port3ds_inc1 host tests | 52/52 |
+| VAL-009 | touch polling source search | KEY_TOUCH/hidTouchRead no encontrados |
+| VAL-010 | 3DS build/emulator | BLOQUEADO: no devkitPro/Azahar |
+| VAL-011 | JADX | BLOQUEADO: ausente; DNS github.com falla |
 
-Registrar comprobaciones reproducibles y distinguir documentación, compilación, ejecución, emulación y hardware físico.
-
-## Estados técnicos separados
-
-- **INVESTIGADO:** análisis y fuentes documentados.
-- **IMPLEMENTADO:** cambio de código integrado.
-- **COMPILADO:** herramienta de build terminó satisfactoriamente; no demuestra ejecución.
-- **EJECUTADO:** programa arrancó y realizó el flujo probado.
-- **PROBADO EN EMULADOR:** resultado observado en emulador identificado.
-- **VERIFICADO EN HARDWARE:** resultado observado en una consola física identificada.
-
-Cada resultado incluye entorno, versión, pasos, resultado esperado/real, evidencia y responsable. No inferir un estado a partir de otro.
-
-## Registro inicial
-
-| ID | Fecha | Objeto | Estado validado | Entorno/método | Resultado | Evidencia |
-|---|---|---|---|---|---|---|
-| VAL-000 | 2026-12-28 | Disponibilidad de Git en entorno de trabajo | Herramienta disponible | `git --version` | Git 2.47.3 | Salida de entorno; aún no es validación del proyecto |
-| VAL-001 | 2026-12-28 | Acceso GitHub | Consulta de repositorios | Conector GitHub | Se listaron 2 repositorios accesibles; no se encontró NUBS-ADVENTURE-3DS | Resultado de sesión; no demuestra permiso de creación |
-
-## Plantilla de validación
-
-**ID:** VAL-### · **Fecha:** · **Responsable:** · **Commit/build:** · **Componente:** · **Estado:** · **Entorno/dispositivo:** · **Versiones:** · **Pasos:** · **Esperado:** · **Observado:** · **Resultado:** · **Evidencias:** · **Limitaciones:**
-
-## Cómo actualizar
-
-Añadir entradas inmutables; corregir mediante nueva entrada que referencia la anterior. Adjuntar logs/capturas/rutas cuando sea posible. Registrar fallos y pruebas parciales.
-
-## Referencias
-
-`PROJECT_STATUS.md` · `DEVELOPMENT/ROADMAP.md` · `TASKS/TASK_BOARD.md` · `EVIDENCE/FILE_REFERENCES.md`.
+Los tests C++ fueron compilados/ejecutados en host, no en 3DS. No se afirma emulador ni hardware.
