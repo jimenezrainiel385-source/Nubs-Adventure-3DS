@@ -4,6 +4,7 @@
 #include "core.hpp"
 #include "actors.hpp"
 #include "effects.hpp"
+#include "camera.hpp"
 #include "env.hpp"
 
 struct Save {
@@ -59,6 +60,7 @@ struct Game {
   std::vector<Zone> zones; std::vector<Exit> exits; std::vector<Spawn> spawns; std::vector<Pickup> pickups; std::string initialScript;
   std::vector<Actor> actors; float talkTime=0,mdir=0; // talkTime: dialogs with autoContinueAfter; mdir: angle kept by scripted moves
   Effects effects;
+  FollowCam cam; bool camInstant=true;
   EnvState env;
   std::vector<Deco> decos;
   std::map<std::string,std::pair<bool,int>> sectorEnv; // name -> (dark, tileset)
@@ -73,7 +75,7 @@ struct Game {
   const Sector& sector()const{ return sectors[cur]; }
 
   void resetScene(){
-    canMove=canJump=canAct=true; letterbox=camFixed=hidden=talking=freeMove=false; zoomMul=1; fade=fadeTarget=0; anim=tip=""; pad=Input(); script=Script(); effects=Effects();
+    canMove=canJump=canAct=true; letterbox=camFixed=hidden=talking=freeMove=false; zoomMul=1; fade=fadeTarget=0; anim=tip=""; pad=Input(); script=Script(); effects=Effects(); cam=FollowCam();
     auto it=sectorEnv.find(sector().name);
     bool isDark=it!=sectorEnv.end()?it->second.first:false;
     int ts=it!=sectorEnv.end()?it->second.second:0;
@@ -190,7 +192,7 @@ struct Game {
         if(!done&&script.untilTime<20){ script.untilTime+=dt; script.pc--; return; }
         script.untilTime=0;
       }
-      else if(sscanf(c,"camera %f %f",&v,&w)==2){ camFixed=true; camX=v; camY=w; }
+      else if(sscanf(c,"camera %f %f %f",&v,&w,&z)>=2){ camInstant=z!=0; camFixed=true; camX=v; camY=w; }
       else if(!strcmp(c,"camerafree")) camFixed=false;
       else if(sscanf(c,"zoom %f",&v)==1) zoomMul=v;
       else if(sscanf(c,"pos %f %f",&v,&w)==2){ freeMove=false; hero.place(v,w); }
@@ -219,6 +221,7 @@ struct Game {
     else hero.step(sector(),in,dt);
     for(auto& a:actors) a.step(sector(),dt);
     effects.step(dt);
+    cam.step(camFixed?camX:hero.x,camFixed?camY:hero.y,camFixed&&camInstant,!camFixed&&!freeMove&&anim.empty(),hero.vx,hero.vy,dt);
     bool hasCp=false; float cpx=0,cpy=0;
     for(auto& sp:spawns) if(isCheckpoint(sp.sid)){ hasCp=true; cpx=sp.x; cpy=sp.y-0.89f; if(sp.sid==save.spawn) break; }
     env.step(dt,decos,camFixed?camX:hero.x,camFixed?camY:hero.y,hasCp,cpx,cpy);

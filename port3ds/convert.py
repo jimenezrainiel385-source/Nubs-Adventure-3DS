@@ -98,7 +98,7 @@ def compile_(el,out):
         elif t=='position' and g('sid')=='1':
             p=e.find('position'); c=f"pos {p.find('x').text} {p.find('y').text}"
         elif t=='cameraPosition':
-            p=e.find('position'); c='camerafree' if p is None else f"camera {p.find('x').text} {p.find('y').text}"
+            p=e.find('position'); c='camerafree' if p is None else f"camera {p.find('x').text} {p.find('y').text} {int(yn(g('instant')))}"
         elif t=='cameraZoom': c=f"zoom {g('multiplicator') or 1}"
         elif t=='move' and g('sid')=='1':
             d=e.find('direction'); dx,dy=(d.find('x').text,d.find('y').text) if d is not None else (0,0)
@@ -123,7 +123,7 @@ for p in glob.glob(A+'/scripts/*.xml'):
     open(O+'/scripts/'+os.path.basename(p)[:-4]+'.txt','w',newline='\n').write(head+'\n'+'\n'.join(out)+'\n')
 # Audio of the first scene: its sound effects and the house theme.
 os.makedirs(O+'/sfx',exist_ok=True)
-for e in ET.parse(A+'/scripts/theFall.xml').getroot().iter('playSound'):
+for e in [e for s in ('theFall','findDestroyedHouse','theDropOff') for e in ET.parse(f'{A}/scripts/{s}.xml').getroot().iter('playSound')]:  # GAP-015
     n=e.get('name'); shutil.copy(f'{A}/sounds/ogg/{n}.ogg',f"{O}/sfx/{n.split('/')[-1]}.ogg")
 shutil.copy(A+'/sounds/ogg/various/notification.ogg',O+'/sfx/notification.ogg')
 shutil.copy(A+'/music/ogg/house.ogg',O+'/house.ogg')
@@ -156,7 +156,7 @@ for x,y,w,h,n,ts in play:
             out.append(f"S {sid} {px} {py} {int(e.get('facingRight')!='false')} {int(c=='DefaultSpawnpointData')}")
         elif c in ('DummyData','DumberData') and n=='s001_030_2_2':  # actors of the first scene only
             px,py=vec(e); out.append(f"W {sid} {c[:-4].lower()} {px} {py}")
-        elif c=='AnimatedEntityData' and n=='s001_030_2_2':
+        elif c=='AnimatedEntityData':  # GAP-014: every sector (the burned house lives in s003_030_4_2)
             px,py=vec(e); out.append(f"A {sid} {e.get('defaultAnimation')} {int(int(e.get('zIndex') or 0)>0)} {px} {py}")
         elif c=='DiamondData' and e.get('isTemporary')!='true':
             px,py=vec(e); out.append(f"D {sid} {px} {py} { {'One':1,'Two':2,'Five':5,'Ten':10}[e.get('type')]}")

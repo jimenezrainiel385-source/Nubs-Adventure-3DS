@@ -47,7 +47,7 @@ int main(){
   if(!ok||!anims.count("heroIdle")){ consoleInit(GFX_BOTTOM,nullptr); printf("Faltan datos en romfs. SELECT sale."); while(aptMainLoop()){ hidScanInput(); if(hidKeysDown()&KEY_SELECT) break; gspWaitForVBlank(); } gfxExit(); return 1; }
   Save probe; bool hasSave=probe.read(SAVE), title=true;
   Music music; Sounds sounds; bool audio=R_SUCCEEDED(ndspInit());
-  if(audio){ for(const char* n:{"doorOpen","doorClose","houseFight","nubsKickedOutOfHouse","nubsKicked","wormInitialEmerge","wormCatch","notification"}) sounds.load(n); music.start("music"); }
+  if(audio){ for(const char* n:{"doorOpen","doorClose","houseFight","nubsKickedOutOfHouse","nubsKicked","wormInitialEmerge","wormCatch","houseBurning","notification"}) sounds.load(n); music.start("music"); }
   const float z=EnvState::CAMERA_ZOOM; // 2.0f: crisp 2x pixel scale (200x120 world px on 400x240 top screen)
   float bars=0,animTime=0,ms=0,noticeTime=0; std::string lastAnim; u64 last=svcGetSystemTick();
   while(aptMainLoop()){
@@ -77,7 +77,7 @@ int main(){
     if(title){ say("Nubs' Adventure",130,80,0.8f); say(hasSave?"A: continuar     Y: partida nueva":"A: partida nueva",hasSave?70:140,140,0.6f); }
     else {
       const Sector& s=g.sector(); Hero& hero=g.hero; float u=8*z, hw=200/u, hh=120/u;
-      float cx=g.camFixed?g.camX:hero.x, cy=g.camFixed?g.camY:hero.y;
+      float cx=g.cam.ready?g.cam.x:g.camFixed?g.camX:hero.x, cy=g.cam.ready?g.cam.y:g.camFixed?g.camY:hero.y;
       cx=std::max(hw,std::min(cx,s.cols-hw)); cy=std::max(hh,std::min(cy,s.rows-hh));
       cx+=g.effects.ox/8; cy+=g.effects.oy/8; // hit and shake, after the sector clamp
       // Camera on a whole screen pixel: every layer rounds the same way, so nothing jitters against the rest.
@@ -247,7 +247,7 @@ int main(){
     }
     C2D_TargetClear(bot,C2D_Color32(20,20,30,255)); C2D_SceneBegin(bot);
     if(!title){
-      const Sector& s=g.sector(); float ox=s.x*63+g.hero.x, oy=s.y*63+g.hero.y; const float k=36.f/63;
+      const Sector& s=g.sector(); bool follow=g.hidden&&g.cam.ready; float ox=s.x*63+(follow?g.cam.x:g.hero.x), oy=s.y*63+(follow?g.cam.y:g.hero.y); const float k=36.f/63;
       for(auto& q:g.sectors){ if(!g.save.visited.count({q.x,q.y})) continue; float X=160+(q.x*63-ox)*k, Y=120-((q.y+q.h)*63-oy)*k;
         C2D_DrawRectSolid(X+1,Y+1,0.1f,q.w*36-2,q.h*36-2,q.x==s.x&&q.y==s.y?C2D_Color32(90,170,80,255):C2D_Color32(60,100,60,255)); }
       C2D_DrawRectSolid(158,118,0.5f,5,5,white);
