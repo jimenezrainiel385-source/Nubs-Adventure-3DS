@@ -109,4 +109,4 @@ Append-only chronological record of meaningful work by all agents. Newest entrie
 - Inventory: SHA-256 completed for 13 local MKVs totaling 3,315,947,360 bytes. Manifest remains local/ignored. ffprobe unavailable; 0 stream probes, no frames/events/sequences regenerated.
 - Validation: python tools/testing/run.py passed 9 tests; prohibited tracked-file scan found none. Old 3DS make -B passed after correcting environment path separators. No Azahar or hardware test.
 - Limitations: VIEW is cooperative, not automatic; Claude/Hermes access to local evidence was not verified. Visual QA was exercised only with generated fixtures.
-- Publication: pending final diff review and push to integration/port3ds-source. No main changes.
+- Publication: commit 4f0ff21454698388d12b3f2d5092a19978079c32 pushed to origin/integration/port3ds-source; ls-remote confirmed the same SHA. Main was not targeted.

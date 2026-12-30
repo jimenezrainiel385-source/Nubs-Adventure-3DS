@@ -23,3 +23,8 @@
 - Old 3DS build: first invocation used backslash env paths and failed to locate 3ds.h; corrected slash paths and make -B passed. Artifacts: 30,990,096 / 1,961,304 / 14,016 bytes.
 - Did not open Azahar. No new emulator or hardware verification. No actual reference/candidate visual pair existed; visual QA was tested using generated fixtures.
 - Updated repository handoffs/docs, CI workflow, active-task/gap notes and shared skill instructions. Claude/Hermes local-media access remains unverified.
+
+## 2026-12-30 — INFRA-001 publication closeout
+- Committed the reviewed infrastructure changes as 4f0ff21454698388d12b3f2d5092a19978079c32 and pushed origin/integration/port3ds-source.
+- git ls-remote confirmed the remote branch at that SHA; local branch matched and was clean. Main was not targeted.
+- Remaining blocker: ffprobe/ffmpeg unavailable, so no new video frame processing or event/sequence generation.

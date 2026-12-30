@@ -2,6 +2,7 @@
 
 **Date:** 2026-12-30
 **Branch:** `integration/port3ds-source`
+**Published commit:** `4f0ff21454698388d12b3f2d5092a19978079c32` (remote branch confirmed at this SHA; handoff closeout follows)
 **Target:** Old Nintendo 3DS project; this task did not change game source.
 
 ## Initial state

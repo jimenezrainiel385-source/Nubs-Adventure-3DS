@@ -8,4 +8,5 @@
 - Validation: python tools/testing/run.py — 9 tests PASS, zero tracked prohibited candidates. Old 3DS make -B — PASS. Build outputs: nubs.3dsx 30,990,096 B; nubs.elf 1,961,304 B; nubs.smdh 14,016 B.
 - Emulator/hardware: Azahar not opened per task constraint; no new emulator or hardware tests.
 - Files: see EVIDENCE/INFRA-001_REPORT.md and Git diff.
-- Next: publish this infrastructure checkpoint on integration/port3ds-source; obtain approved FFmpeg/FFprobe availability before attempting full stream inventory and event/sequence processing.
+- Infrastructure commit 4f0ff21454698388d12b3f2d5092a19978079c32 was pushed to origin/integration/port3ds-source and confirmed with ls-remote. Main was not targeted.
+- Next: obtain approved FFmpeg/FFprobe availability before attempting full stream inventory and event/sequence processing.
