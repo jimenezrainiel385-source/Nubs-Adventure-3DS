@@ -10,6 +10,13 @@ def tex(im,path):  # RGBA5551, 8x8 Morton tiles
             r,g,b,a=px[(y*w+x)*4:(y*w+x)*4+4]
             out[((y>>3)*(w>>3)+(x>>3))*64+MORTON[(y&7)*8+(x&7)]]=(r>>3)<<11|(g>>3)<<6|(b>>3)<<1|(a>=128)
     open(path,'wb').write(out.tobytes())
+def tex_rgba8(im,path):  # RGBA8, 8x8 Morton tiles (PICA200 little-endian u32: 0xRRGGBBAA -> bytes A,B,G,R)
+    w,h=im.size; px=im.convert('RGBA').tobytes(); out=array.array('I',bytes(w*h*4))
+    for y in range(h):
+        for x in range(w):
+            r,g,b,a=px[(y*w+x)*4:(y*w+x)*4+4]
+            out[((y>>3)*(w>>3)+(x>>3))*64+MORTON[(y&7)*8+(x&7)]]=(r<<24)|(g<<16)|(b<<8)|a
+    open(path,'wb').write(out.tobytes())
 def cim(p):
     r=zlib.decompress(open(p,'rb').read()); w,h,f=struct.unpack('>iii',r[:12]); assert f==4
     return Image.frombytes('RGBA',(w,h),r[12:])
@@ -30,7 +37,7 @@ with open(O+'/sectors.txt','w',newline='\n') as f:
                     if os.path.exists(f'{A}/blocks/{k}.cim'):
                         im=cim(f'{A}/blocks/{k}.cim')
                         if im.getbbox(): tex(im.resize((512,512),Image.NEAREST) if im.width!=512 else im,f'{O}/tex/{k}.bin')
-tex(Image.open(A+'/entities/entities.png'),O+'/tex/entities.bin')
+tex_rgba8(Image.open(A+'/entities/entities.png'),O+'/tex/entities.bin')
 atlas=open(A+'/entities/entities.atlas').read()
 with open(O+'/anims.txt','w',newline='\n') as f:
     done=set()

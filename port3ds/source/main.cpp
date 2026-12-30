@@ -11,13 +11,13 @@ extern "C" {
 static const char* SAVE="sdmc:/3ds/nubs/inc1.sav";
 struct Tex { C3D_Tex t; bool ok=false; unsigned used=0; };
 static std::map<std::string,Tex> cache; static unsigned frame=0;
-static C3D_Tex* texture(const std::string& name,int size){
+static C3D_Tex* texture(const std::string& name,int size,GPU_TEXCOLOR fmt=GPU_RGBA5551){
   auto it=cache.find(name);
   if(it==cache.end()){
     if(cache.size()>=12){ auto old=cache.end(); for(auto i=cache.begin();i!=cache.end();++i) if(i->first!="entities"&&i->second.used!=frame&&(old==cache.end()||i->second.used<old->second.used)) old=i;
       if(old!=cache.end()){ if(old->second.ok) C3D_TexDelete(&old->second.t); cache.erase(old);} }
     it=cache.emplace(name,Tex()).first; FILE* f=fopen(("romfs:/tex/"+name+".bin").c_str(),"rb");
-    if(f){ Tex& x=it->second; if(C3D_TexInit(&x.t,size,size,GPU_RGBA5551)){ x.ok=fread(x.t.data,1,x.t.size,f)==x.t.size; C3D_TexSetFilter(&x.t,GPU_NEAREST,GPU_NEAREST); C3D_TexFlush(&x.t); if(!x.ok) C3D_TexDelete(&x.t);} fclose(f);} }
+    if(f){ Tex& x=it->second; if(C3D_TexInit(&x.t,size,size,fmt)){ x.ok=fread(x.t.data,1,x.t.size,f)==x.t.size; C3D_TexSetFilter(&x.t,GPU_NEAREST,GPU_NEAREST); C3D_TexFlush(&x.t); if(!x.ok) C3D_TexDelete(&x.t);} fclose(f);} }
   it->second.used=frame; return it->second.ok?&it->second.t:nullptr; }
 struct Anim { int x,y,w,h,n; float t; bool repeat; };
 // Music: decoded in the main loop. Cost on Old 3DS not yet measured (L toggles it). ndspInit is done in main.
@@ -48,7 +48,7 @@ int main(){
   Save probe; bool hasSave=probe.read(SAVE), title=true;
   Music music; Sounds sounds; bool audio=R_SUCCEEDED(ndspInit());
   if(audio){ for(const char* n:{"doorOpen","doorClose","houseFight","nubsKickedOutOfHouse","nubsKicked","wormInitialEmerge","wormCatch","notification"}) sounds.load(n); music.start("music"); }
-  const float z=1.5f; // fixed: the original shows 267x160 world px on a 800x480 screen (same 5:3 as 400x240)
+  const float z=EnvState::CAMERA_ZOOM; // 2.0f: crisp 2x pixel scale (200x120 world px on 400x240 top screen)
   float bars=0,animTime=0,ms=0,noticeTime=0; std::string lastAnim; u64 last=svcGetSystemTick();
   while(aptMainLoop()){
     hidScanInput(); u32 d=hidKeysDown(),h=hidKeysHeld(); if(d&KEY_SELECT) break; frame++;
@@ -82,7 +82,7 @@ int main(){
       cx+=g.effects.ox/8; cy+=g.effects.oy/8; // hit and shake, after the sector clamp
       // Camera on a whole screen pixel: every layer rounds the same way, so nothing jitters against the rest.
       cx=floorf(cx*u+0.5f)/u; cy=floorf(cy*u+0.5f)/u;
-      C3D_Tex* e=texture("entities",1024);
+      C3D_Tex* e=texture("entities",1024,GPU_RGBA8);
       auto subOf=[&](const Anim& a,int px)->Tex3DS_SubTexture{
         return {(u16)a.w,(u16)a.h,px/1024.f,1-a.y/1024.f,(px+a.w)/1024.f,1-(a.y+a.h)/1024.f};
       };
@@ -109,13 +109,13 @@ int main(){
             if(sx<=400&&sx+a.w*z>=0) drawRect(a,sx,cl.y,a.w*z,a.h*z,depth);
           }
         };
-        auto drawHills=[&](const char* ridge,const char* fill,float pxMul,float pyMul,float baseY,float depthFill,float depthRidge){
+        auto drawHills=[&](const char* ridge,const char* fill,float pxMul,float baseY,float vertRange,float depthFill,float depthRidge){
           if(!sprites.count(ridge)) return;
           const Anim& r=sprites[ridge];
           float tw=r.w*z, th=r.h*z;
           float offX=fmodf(-cx*8*pxMul,tw); if(offX>0) offX-=tw;
-          float yTop=floorf(baseY+cy*8*pyMul*0.18f);
-          yTop=std::max(30.f,std::min(yTop,175.f));
+          float normY=s.rows>0?std::max(0.f,std::min(1.f,cy/(float)s.rows)):0.5f;
+          float yTop=floorf(baseY+(normY-0.5f)*vertRange);
           for(float x=offX;x<400.f;x+=tw){
             drawRect(r,x,yTop,tw,th,depthRidge);
           }
@@ -124,9 +124,9 @@ int main(){
           }
         };
         drawClouds(2,2,0.04f); // farthest clouds behind upper hills
-        drawHills("greenUpperHills","greenUpperHillFill",0.14f,0.06f,78.f,0.05f,0.06f);
+        drawHills("greenUpperHills","greenUpperHillFill",0.12f,84.f,24.f,0.05f,0.06f);
         drawClouds(0,1,0.08f); // nearer clouds between hill planes
-        drawHills("greenLowerHills","greenLowerHillFill",0.28f,0.12f,108.f,0.09f,0.10f);
+        drawHills("greenLowerHills","greenLowerHillFill",0.24f,114.f,40.f,0.09f,0.10f);
       }
       // Block.finish shows only pixels 2..510 of each 512x512 block, so its top edge is 4 px above the tile grid.
       static const Tex3DS_SubTexture block={508,508,2/512.f,1-2/512.f,510/512.f,1-510/512.f};
@@ -177,26 +177,27 @@ int main(){
             C2D_DrawImage(C2D_Image{e,&sub},&p,nullptr);
           }
         }
-        // Checkpoints: base pad, pulsing light glow, and translucent hero silhouette (real alpha blending).
+        // Checkpoints: base pad, soft RGBA8 glow, and translucent hero echo driven by state machine.
         for(auto& sp:g.spawns){
           if(!g.isCheckpoint(sp.sid)) continue;
           float sx=200+(sp.x-cx)*u, sy=120-((sp.y-0.89f)-cy)*u;
           if(sx<-60||sx>460||sy<-60||sy>300) continue;
-          bool active=(sp.sid==g.save.spawn);
+          CheckpointState st=g.env.checkpointStateFor(sp.sid);
           if(sprites.count("checkpointBase")){
             const Anim& a=sprites["checkpointBase"];
             draw(a,a.x,sx-a.w*z/2,sy-a.h*z/2,0.35f,false);
           }
           if(sprites.count("lightCheckpoint")){
             const Anim& a=sprites["lightCheckpoint"];
-            C2D_ImageTint tint; C2D_AlphaImageTint(&tint,g.env.checkpointGlowAlpha(active));
+            C2D_ImageTint tint; C2D_AlphaImageTint(&tint,g.env.checkpointGlowAlpha(st));
             float W=a.w*z, H=a.h*z;
             drawRect(a,sx-W/2,sy-H*0.62f,W,H,0.36f,&tint);
           }
-          if(anims.count("heroIdle")){
+          float hAlpha=g.env.checkpointHeroAlpha(st);
+          if(hAlpha>0.01f&&anims.count("heroIdle")){
             const Anim& a=anims["heroIdle"];
             int f=((int)(g.env.time/a.t))%std::max(1,a.n);
-            C2D_ImageTint tint; C2D_AlphaImageTint(&tint,g.env.checkpointHeroAlpha(active));
+            C2D_ImageTint tint; C2D_AlphaImageTint(&tint,hAlpha);
             draw(a,a.x+a.w*f,sx-a.w*z/2,sy-a.h*z,0.38f,!sp.right,&tint);
           }
         }

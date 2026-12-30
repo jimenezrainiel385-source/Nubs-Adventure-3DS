@@ -41,3 +41,11 @@
 - No hay `g++` host disponible en este equipo; tests host ejecutables no corridos.
 - Azahar detectado en `C:\Program Files\Azahar\azahar.exe`, no ejecutado automáticamente en esta sesión.
 - Informe completo en `EVIDENCE/CIN-ENV-001_REPORT.md`.
+
+## 2026-12-30T10:32-04:00 — CIN-ENV-002 (Pulido visual, RGBA8, cámara 2.0 y checkpoint)
+- Diagnóstico confirmado en `entities.png`: `RGBA5551` truncaba `lightCheckpoint` (`range 0..18`) a invisible, `checkpointBase` (75 alphas) a óvalo blanco duro, y perdía 3 bits RGB/suavizado en montañas y nubes.
+- Cambios en `convert.py` (`tex_rgba8` para `entities.bin`), `env.hpp` (`CAMERA_ZOOM=2.0f`, nubes `0.19..0.68` con `SPAN=720`, máquina de estados `CheckpointState`), `game.hpp`, `main.cpp` (parallax vertical normalizado por altura de sector), `tests.cpp`.
+- Regenerado `port3ds/romfs/tex/entities.bin` (`4,194,304` B `GPU_RGBA8`).
+- `make -B` devkitARM: exit `0`, `nubs.3dsx` (`28,296,452` B), `tests.cpp -fsyntax-only`: exit `0`.
+- Anomalía `heroPunched`/`heroKicked` documentada sin cambios especulativos (sin capturas adjuntas).
+- Informe completo en `EVIDENCE/CIN-ENV-002_REPORT.md`.

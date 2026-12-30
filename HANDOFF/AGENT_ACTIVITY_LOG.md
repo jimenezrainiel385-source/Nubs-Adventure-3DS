@@ -46,3 +46,17 @@ Append-only chronological record of meaningful work by all agents. Newest entrie
 - **Commit SHA and remote branch:** Rebased commit `1d3fd71` on `integration/port3ds-source` (followed by this shared-log sync commit).
 - **Status / limitations:** Reference screenshots mentioned in the task prompt were not attached; fine-tuning of mountain heights/parallax and translucent hero pose remains pending visual comparison in Azahar.
 - **Next action:** Open `port3ds/nubs.3dsx` in Azahar, capture `theFall` (`s001_030_2_2`) and the checkpoint in `s003_030_4_2`, and compare against the original game.
+
+---
+
+## 2026-12-30 — Antigravity — CIN-ENV-002
+
+- **Timestamp:** 2026-12-30T10:32-04:00.
+- **Agent:** Antigravity.
+- **Task:** CIN-ENV-002 — visual polish, camera 2.0, slow clouds, RGBA8 color/alpha fidelity, normalized background depth, checkpoint state machine.
+- **Action:** Diagnosed `GPU_RGBA5551` truncation in `entities.bin` as root cause of hard white checkpoint oval (`checkpointBase` 75 alphas, `lightCheckpoint` 0..18 alpha invisible), lost anti-aliasing on hills/clouds/particles, and RGB color quantization. Upgraded `entities.bin` to lossless `GPU_RGBA8` (`4,194,304` B; terrain blocks remain `GPU_RGBA5551`). Restored `CAMERA_ZOOM = 2.0f`. Slowed clouds to `0.19..0.68` world px/s (`SPAN=720`). Normalized vertical mountain parallax across sector height so both planes remain separated and visible in all outdoor sectors (hidden in caves). Implemented `CheckpointState` (`CP_UNACTIVATED`, `CP_ACTIVATING`, `CP_ACTIVATED`) so translucent hero echo is hidden before first activation. Documented `heroPunched`/`heroKicked` without speculative edits.
+- **Files changed:** `port3ds/convert.py`, `port3ds/source/env.hpp`, `port3ds/source/game.hpp`, `port3ds/source/main.cpp`, `port3ds/source/tests.cpp`, `EVIDENCE/CIN-ENV-002_REPORT.md`, `HANDOFF/ANTIGRAVITY_CURRENT_STATE.md`, `HANDOFF/ANTIGRAVITY_WORK_LOG.md`, `HANDOFF/AGENT_STATUS.md`, `HANDOFF/AGENT_ACTIVITY_LOG.md`.
+- **Tests and exact results:** `make -B` devkitARM exit `0`, zero warnings in `main.cpp`; `nubs.3dsx` (`28,296,452` B), `nubs.elf` (`1,960,988` B), `nubs.smdh` (`14,016` B); `tests.cpp -fsyntax-only` exit `0`. No host `g++`; Azahar and Old 3DS hardware not executed in this session.
+- **Evidence / output location:** `EVIDENCE/CIN-ENV-002_REPORT.md`; local `port3ds/nubs.3dsx` (gitignored).
+- **Status / limitations:** Attached screenshots/MP4 were not present in the message payload; timing/opacity of checkpoint echo and `heroPunched`/`heroKicked` remain pending visual confirmation.
+- **Next action:** Test `port3ds/nubs.3dsx` in Azahar across `s001_030_2_2` and `s003_030_4_2` checkpoint.

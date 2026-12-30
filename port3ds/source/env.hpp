@@ -20,12 +20,18 @@ struct Cloud {
   int variant = 0; // 0 = cloud01, 1 = cloud02, 2 = cloud03
   float x = 0;     // loop position in [0, SPAN)
   float y = 0;     // screen-space baseline Y (top-screen 240px coordinates)
-  float speed = 0; // world px/s drift
-  float parallax = 0.08f;
-  static constexpr float SPAN = 540.f;
+  float speed = 0; // world px/s drift (provisional: very slow, irregular per cloud)
+  float parallax = 0.05f;
+  static constexpr float SPAN = 720.f;
 };
 
 enum ParticleKind : unsigned char { PK_POLLEN = 0, PK_SMOKE = 1, PK_CHECKPOINT = 2 };
+
+enum CheckpointState : unsigned char {
+  CP_UNACTIVATED = 0, // First encounter: dormant base, NO ghost echo
+  CP_ACTIVATING  = 1, // Triggered: light swell, glow burst, ghost echo fades in
+  CP_ACTIVATED   = 2  // Persisted/loaded/respawned: soft glow + translucent echo
+};
 
 struct EnvParticle {
   bool active = false;
@@ -43,9 +49,11 @@ struct SmokeEmitter {
 };
 
 struct EnvState {
+  static constexpr float CAMERA_ZOOM = 2.0f; // Old 3DS 400x240: crisp 2x integer pixel scale (200x120 world px)
   static constexpr int MAX_PARTICLES = 96;
   static constexpr int MAX_CLOUDS = 6;
   static constexpr int MAX_EMITTERS = 4;
+  static constexpr float CP_ACTIVATE_DURATION = 1.4f;
 
   float time = 0;
   bool dark = false;
@@ -59,9 +67,11 @@ struct EnvState {
   unsigned rng = 0x13579BDFu;
   float pollenAcc = 0;
   float cpMoteAcc = 0;
-  long long lastCheckpoint = 0;
-  bool cpBurstPending = false;
-  float cpBurstX = 0, cpBurstY = 0;
+
+  // Checkpoint visual state machine (separate from Save persistence).
+  CheckpointState cpState = CP_UNACTIVATED;
+  long long cpSid = 0;
+  float cpAnimT = 0;
 
   EnvState() { initClouds(); }
 
@@ -71,13 +81,13 @@ struct EnvState {
   }
 
   void initClouds() {
-    // Deterministic cloud distribution matching pixel-art composition without synchronized motion.
-    clouds[0] = {2,  40.f, 16.f, 2.2f, 0.04f};
-    clouds[1] = {2, 290.f, 26.f, 1.8f, 0.05f};
-    clouds[2] = {0,  95.f, 34.f, 3.6f, 0.07f};
-    clouds[3] = {1, 340.f, 44.f, 4.4f, 0.08f};
-    clouds[4] = {1, 195.f, 56.f, 3.1f, 0.06f};
-    clouds[5] = {0, 455.f, 22.f, 2.8f, 0.07f};
+    // Provisional slow, non-synchronized cloud drift (dt-driven, seeded positions, no per-frame RNG).
+    clouds[0] = {2,  48.f, 12.f, 0.24f, 0.03f};
+    clouds[1] = {2, 412.f, 22.f, 0.19f, 0.04f};
+    clouds[2] = {0, 127.f, 30.f, 0.52f, 0.06f};
+    clouds[3] = {1, 518.f, 40.f, 0.68f, 0.07f};
+    clouds[4] = {1, 289.f, 52.f, 0.41f, 0.05f};
+    clouds[5] = {0, 641.f, 18.f, 0.34f, 0.05f};
   }
 
   void resetForSector(bool isDark, int ts) {
@@ -86,9 +96,35 @@ struct EnvState {
     emitterCount = 0;
     pollenAcc = 0;
     cpMoteAcc = 0;
-    lastCheckpoint = 0;
-    cpBurstPending = false;
+    cpState = CP_UNACTIVATED;
+    cpSid = 0;
+    cpAnimT = 0;
     for (int i = 0; i < MAX_PARTICLES; i++) particles[i].active = false;
+  }
+
+  void syncCheckpointFromSave(long long savedSpawn) {
+    if (savedSpawn != 0) {
+      cpSid = savedSpawn;
+      cpState = CP_ACTIVATED;
+      cpAnimT = CP_ACTIVATE_DURATION;
+    } else {
+      cpSid = 0;
+      cpState = CP_UNACTIVATED;
+      cpAnimT = 0;
+    }
+  }
+
+  void activateCheckpoint(long long sid, float x, float y) {
+    if (cpSid == sid && cpState != CP_UNACTIVATED) return;
+    cpSid = sid;
+    cpState = CP_ACTIVATING;
+    cpAnimT = 0;
+    triggerCheckpointBurst(x, y);
+  }
+
+  CheckpointState checkpointStateFor(long long sid) const {
+    if (sid != 0 && sid == cpSid) return cpState;
+    return CP_UNACTIVATED;
   }
 
   bool isOutdoor() const { return !dark && tileset != 3; }
@@ -134,18 +170,26 @@ struct EnvState {
     return sinf(time * 1.75f + d.phase) * 0.085f;
   }
 
-  // Checkpoint glow opacity pulse (0..1).
-  float checkpointGlowAlpha(bool active) const {
-    float base = active ? 0.62f : 0.36f;
-    float amp = active ? 0.16f : 0.08f;
-    return base + amp * sinf(time * 2.4f);
+  // Checkpoint glow opacity pulse (0..1) driven by state machine.
+  float checkpointGlowAlpha(CheckpointState st) const {
+    if (st == CP_UNACTIVATED) return 0.18f + 0.05f * sinf(time * 1.4f);
+    if (st == CP_ACTIVATING) {
+      float p = std::min(1.f, cpAnimT / CP_ACTIVATE_DURATION);
+      if (p < 0.35f) return 0.20f + (p / 0.35f) * 0.72f;
+      return 0.92f - ((p - 0.35f) / 0.65f) * 0.32f;
+    }
+    return 0.58f + 0.14f * sinf(time * 2.2f);
   }
 
-  // Translucent hero representation opacity associated with checkpoint.
-  float checkpointHeroAlpha(bool active) const {
-    float base = active ? 0.42f : 0.24f;
-    float amp = active ? 0.07f : 0.04f;
-    return base + amp * sinf(time * 2.1f);
+  // Translucent hero echo opacity: hidden until activation begins, fades in smoothly.
+  float checkpointHeroAlpha(CheckpointState st) const {
+    if (st == CP_UNACTIVATED) return 0.0f;
+    if (st == CP_ACTIVATING) {
+      if (cpAnimT < 0.15f) return 0.0f;
+      float p = std::min(1.f, (cpAnimT - 0.15f) / (CP_ACTIVATE_DURATION - 0.15f));
+      return p * 0.42f;
+    }
+    return 0.38f + 0.06f * sinf(time * 2.0f);
   }
 
   static float particleAlpha(const EnvParticle& p) {
@@ -170,6 +214,12 @@ struct EnvState {
             bool hasCp, float cpX, float cpY) {
     if (dt <= 0) return;
     time += dt;
+
+    // 0. Advance checkpoint activation transition.
+    if (cpState == CP_ACTIVATING) {
+      cpAnimT += dt;
+      if (cpAnimT >= CP_ACTIVATE_DURATION) { cpAnimT = CP_ACTIVATE_DURATION; cpState = CP_ACTIVATED; }
+    }
 
     // 1. Slow independent cloud drift (FPS-independent).
     for (int i = 0; i < MAX_CLOUDS; i++) {
@@ -212,8 +262,8 @@ struct EnvState {
       }
     }
 
-    // 4. Soft ambient glow motes rising from checkpoint.
-    if (hasCp && fabsf(cpX - camX) < 24.f && fabsf(cpY - camY) < 16.f) {
+    // 4. Soft ambient glow motes rising only from activated/activating checkpoints.
+    if (hasCp && cpState != CP_UNACTIVATED && fabsf(cpX - camX) < 24.f && fabsf(cpY - camY) < 16.f) {
       cpMoteAcc += dt;
       if (cpMoteAcc >= 0.42f) {
         cpMoteAcc = 0;

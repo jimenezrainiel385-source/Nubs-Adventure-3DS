@@ -102,6 +102,7 @@ struct Game {
 
   void enter(int index,float x,float y,bool facing){
     cur=index; resetScene(); loadEntities(); hero.place(x,y); hero.right=facing; hero.walking=false;
+    env.syncCheckpointFromSave(save.spawn);
     save.visited.insert({sector().x,sector().y});
     for(auto& e:exits) e.inside=touches(e.x,e.y,1,1);
   }
@@ -244,7 +245,7 @@ struct Game {
       else save.signs.insert(atoi(p.type.c_str()));
       pickups.erase(pickups.begin()+i); setSpawn(p.sid); write(); break;
     }
-    for(auto& sp:spawns) if(!sp.isDefault&&sp.sid!=save.spawn&&isCheckpoint(sp.sid)&&fabsf(hero.x-sp.x)<0.6f&&fabsf(hero.y-(sp.y-0.89f+2.5f))<3.4f){ setSpawn(sp.sid); env.triggerCheckpointBurst(sp.x,sp.y-0.89f); write(); }
+    for(auto& sp:spawns) if(!sp.isDefault&&sp.sid!=save.spawn&&isCheckpoint(sp.sid)&&fabsf(hero.x-sp.x)<0.6f&&fabsf(hero.y-(sp.y-0.89f+2.5f))<3.4f){ setSpawn(sp.sid); env.activateCheckpoint(sp.sid,sp.x,sp.y-0.89f); write(); }
     for(auto& z:zones) if(!z.fired&&touches(z.x,z.y,z.w,z.h)){ z.fired=true; run(z.script); }
   }
   std::set<long long> checkpoints;
