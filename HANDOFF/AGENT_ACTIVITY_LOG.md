@@ -60,3 +60,16 @@ Append-only chronological record of meaningful work by all agents. Newest entrie
 - **Evidence / output location:** `EVIDENCE/CIN-ENV-002_REPORT.md`; local `port3ds/nubs.3dsx` (gitignored).
 - **Status / limitations:** Attached screenshots/MP4 were not present in the message payload; timing/opacity of checkpoint echo and `heroPunched`/`heroKicked` remain pending visual confirmation.
 - **Next action:** Test `port3ds/nubs.3dsx` in Azahar across `s001_030_2_2` and `s003_030_4_2` checkpoint.
+
+---
+
+## 2026-12-30 — Antigravity — MASTER-RECON-001
+
+- **Timestamp:** 2026-12-30T11:02-04:00.
+- **Agent:** Antigravity.
+- **Task:** MASTER-RECON-001 — deep forensic analysis of 13 gameplay/cutscene videos + full APK/port audit + roadmap + bounded fix (`GAP-001`).
+- **Action:** Verified & extracted Pass 1 contact sheets for all 13 `.mkv` videos (`05:34:54`, 3.16 GB) using local `ffmpeg.exe`; extracted full APK manifest (`56` sectors across `4` biomes, `34` scripts, `2,917` entity records); authored 9 master docs (`MASTER_VIDEO_INDEX.md`, `ORIGINAL_GAME_RECONSTRUCTION.md`, `CINEMATIC_CATALOG.md`, `MECHANICS_ENTITY_CATALOG.md`, `VIDEO_ASSET_CROSS_REFERENCE.md`, `MASTER_PORT_PARITY_AUDIT.md`, `MASTER_GAP_REGISTER.md`, `MASTER_IMPLEMENTATION_ROADMAP.md`, `MASTER_RECONSTRUCTION_REPORT.md`); implemented bounded fix `GAP-001` (`lost.ogg` copied & sector music switching via `env.txt`); added `analysis/` to `.gitignore`.
+- **Files changed:** `.gitignore`, `port3ds/convert.py`, `port3ds/source/game.hpp`, 9 new docs in `RESEARCH/`, `EVIDENCE/`, `TASKS/`, `DEVELOPMENT/`, and handoff logs.
+- **Evidence / output location:** `EVIDENCE/MASTER_RECONSTRUCTION_REPORT.md`; local gitignored `analysis/master_reconstruction/`.
+- **Status / limitations:** Pass 1 coarse sampling completed across all 13 videos; MKV audio stream unreadable by 2012 `ffmpeg.exe` (audio mapped via original OGGs); JADX remains blocked (`DEX-001`); no host `g++`, no Azahar run, no Old 3DS hardware test.
+- **Next action:** Test `port3ds/nubs.3dsx` in Azahar (`house` → `lost` transition + zoom 2.0 + RGBA8 checkpoint), then proceed to Milestone 2 (`GAP-002`/`GAP-003`/`GAP-006`).

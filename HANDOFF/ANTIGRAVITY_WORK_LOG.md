@@ -49,3 +49,11 @@
 - `make -B` devkitARM: exit `0`, `nubs.3dsx` (`28,296,452` B), `tests.cpp -fsyntax-only`: exit `0`.
 - Anomalía `heroPunched`/`heroKicked` documentada sin cambios especulativos (sin capturas adjuntas).
 - Informe completo en `EVIDENCE/CIN-ENV-002_REPORT.md`.
+
+## 2026-12-30T11:02-04:00 — MASTER-RECON-001 (Reconstrucción de 13 videos + auditoría + GAP-001)
+- Inventariados y decodificados los **13 `.mkv`** (`3,315,947,360` B, `05:34:54`, H.264 `960×720` `59.94`/`60` fps) con `ffmpeg.exe` (`N-39877-g4fa706a`).
+- Generadas e inspeccionadas visualmente **13 hojas de contacto** (`sheet_CUT.jpg`, `sheet_P01.jpg`..`sheet_P12.jpg`, local gitignored en `analysis/master_reconstruction/`).
+- Extraído inventario completo del APK: **56 sectores** (4 tilesets), **34 scripts**, **2,917 registros** de entidad (`apk_manifest.json`).
+- Creados 9 documentos maestros en `RESEARCH/`, `EVIDENCE/`, `TASKS/` y `DEVELOPMENT/` (ver `EVIDENCE/MASTER_RECONSTRUCTION_REPORT.md`).
+- Implementado fix acotado `GAP-001`: `convert.py` copia `music/ogg/lost.ogg` y guarda la música de sector en `env.txt`; `game.hpp` cambia `effects.music` al entrar a un sector (`s003_030_4_2` → `lost`).
+- Añadido `analysis/` a `.gitignore`.

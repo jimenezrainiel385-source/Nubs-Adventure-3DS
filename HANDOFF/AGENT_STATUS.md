@@ -10,7 +10,7 @@
 | Claude | Programming and implementation when assigned | IDLE (last recorded checkpoint) | None | Existing Claude checkpoint; no new Claude session claimed | Read shared protocol and await/receive a specific task |
 | Codex | No standing assignment in current project protocol | NOT TRACKED | None | No verified session entry | Do not assume work; register only when explicitly assigned |
 | Hermes | No standing assignment in current project protocol | NOT TRACKED | None | No verified session entry | Do not assume work; register only when explicitly assigned |
-| Antigravity | Old 3DS port implementation, asset verification, build validation | VERIFICACIÓN PENDIENTE | CIN-ENV-002 | 2026-12-30: restored zoom 2.0, slowed clouds, normalized mountain parallax, upgraded `entities.bin` to lossless `GPU_RGBA8`, implemented checkpoint state machine (`UNACTIVATED`/`ACTIVATING`/`ACTIVATED`); compiled `nubs.3dsx` (no Azahar run yet) | Test `port3ds/nubs.3dsx` in Azahar; attach captures/MP4 to tune timing and inspect `heroPunched`/`heroKicked` |
+| Antigravity | Old 3DS port implementation, asset verification, build validation | DONE (session ended) | MASTER-RECON-001 | 2026-12-30: inventoried & analyzed Pass 1 of all 13 videos (5h34m), mapped 56 sectors/34 scripts/2,917 entities, published parity audit/gap register/roadmap, fixed `GAP-001` (`lost.ogg` sector music) | Resume from `TASKS/MASTER_GAP_REGISTER.md` (Milestone 2: hazards, death flash, boomerang) and Azahar test of `port3ds/nubs.3dsx` |
 
 ## How to read this file
 

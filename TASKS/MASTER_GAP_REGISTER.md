@@ -1,0 +1,17 @@
+# MASTER GAP REGISTER — MASTER-RECON-001
+
+| GAP ID | System | Priority | Severity | Original vs Port | Dependencies | Acceptance Criteria | Suggested Role |
+|---|---|---|---|---|---|---|---|
+| `GAP-001` | Sector Music (`house` → `lost`) | **P0** | Medium | `s003_030_4_2` sets `music="lost"` in `m.xml`, port never copies/plays `lost.ogg` | None | `lost.ogg` copied locally by `convert.py`, `env.txt` stores sector music, `game.hpp` switches cleanly on sector enter | **Antigravity (fixed this session)** |
+| `GAP-002` | Core Collision & Hazards (`Spikes`, `Mine`, `Water`, `Acid`, `Lava`) | **P1** | Critical | 314 mines, 153 spikes, 40 water, acid/lava pools missing | None | Touching lethal hazard triggers death sequence and checkpoint respawn | Claude / Codex |
+| `GAP-003` | Death Sequence Visuals (`deathSoulPowder1`) | **P1** | Medium | Original shows black screen + glowing white Nubs + soul particles (`[P01 — 00:07:23]`); port shows text only | `GAP-002` | Death triggers fade-to-black, bright hero flash, soul particles, then respawn | Antigravity / Claude |
+| `GAP-004` | Sector Expansion (`45` missing sectors) | **P1** | Critical | Only `11/56` sectors converted | `convert.py` budget for Old 3DS | All 4 tilesets converted on demand with lazy LRU texture cache | Claude / Codex |
+| `GAP-005` | Interactive Traversal (`Pipe`, `MovingPlatform`, `Teleport`, `Elevator`) | **P1** | Critical | 68 pipes, 39 platforms, 32 teleports, elevators missing | `GAP-004` | Player traverses pipes, moving platforms, teleports and sky/hand elevators | Claude |
+| `GAP-006` | Equipment (`Boomerang`, `Umbrella`) & `theBoomerang` script | **P2** | High | Boomerang/umbrella flags exist in `Save` but mechanics missing | `GAP-002` | Throwing boomerang hits switches/enemies; umbrella slows fall | Claude |
+| `GAP-007` | Wisp/Ally Interactive Control & Puzzles | **P2** | High | Wisp only flies in `findDestroyedHouse` / `theDropOff` | `GAP-004` | Player commands Wisp to carry/toggle gates (`showWispCarry/Move/DisbandTip`) | Claude |
+| `GAP-008` | Enemies (`PoisonSpider`, `Stomper`, `Wasp`, `Spiker2`, `AutoMine`) | **P2** | High | All enemy AI/attacks missing | `GAP-002`, `GAP-006` | Enemies patrol, attack, hurt player and respond to boomerang | Claude / Codex |
+| `GAP-009` | Boss Fights (`dummyShieldFight`, `heliFight`, `endBossFight`) | **P2** | High | All 3 bosses dormant | `GAP-006`, `GAP-008` | All 3 fights playable with respawn/won scripts & progression flags | Claude |
+| `GAP-010` | Biome Backdrops (`evening*`, `cloudBG`, Dark Cave Light Masks) | **P2** | Medium | Only `tileset 0` outdoor bg implemented | `GAP-004` | Tileset 1 sunset, tileset 2 starry clouds, tileset 3 radial cave darkness | Antigravity / Claude |
+| `GAP-011` | Remaining NPC & Story Scripts (`genieEncounter`, `dialog*`, `theEnd`) | **P2** | High | `26/34` scripts dormant | `GAP-004`, `GAP-009` | House rebuild loop with Lily (30 diamonds) and ending credits work | Claude |
+| `GAP-012` | Contextual Bottom-Screen Minimap | **P3** | Low | Green rects only; no biome colors or touch pan/zoom | `GAP-004` | Biome-colored minimap matching `[P06 — 00:21:08]`; optional touch inspect (no tab menu) | Antigravity / ChatGPT |
+| `GAP-013` | `heroPunched`/`heroKicked` Pose & Azahar/Hardware Verification | **P1** | Medium | Unconfirmed pose anomaly; no automated Azahar/Old 3DS profiling | Human test | Azahar captures for `theFall`, `s003_030_4_2` checkpoint, and Old 3DS FPS/RAM log | Human + Antigravity |

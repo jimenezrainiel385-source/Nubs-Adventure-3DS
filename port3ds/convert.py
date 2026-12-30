@@ -127,6 +127,8 @@ for e in ET.parse(A+'/scripts/theFall.xml').getroot().iter('playSound'):
     n=e.get('name'); shutil.copy(f'{A}/sounds/ogg/{n}.ogg',f"{O}/sfx/{n.split('/')[-1]}.ogg")
 shutil.copy(A+'/sounds/ogg/various/notification.ogg',O+'/sfx/notification.ogg')
 shutil.copy(A+'/music/ogg/house.ogg',O+'/house.ogg')
+if os.path.exists(A+'/music/ogg/lost.ogg'):
+    shutil.copy(A+'/music/ogg/lost.ogg',O+'/lost.ogg')
 os.makedirs(O+'/ent',exist_ok=True); cps=[]
 D={'Right':(1,0),'Left':(-1,0),'Up':(0,1),'Down':(0,-1)}
 for x,y,w,h,n,ts in play:
@@ -166,8 +168,10 @@ for x,y,w,h,n,ts in play:
 open(O+'/checkpoints.txt','w').write('\n'.join(cps)+'\n')
 with open(O+'/env.txt','w',newline='\n') as f:
     for x,y,w,h,n,ts in play:
-        dk=int(ET.parse(f'{A}/sectors/{n}/m.xml').getroot().get('dark')=='true')
-        f.write(f'{n} {dk} {ts}\n')
+        mr=ET.parse(f'{A}/sectors/{n}/m.xml').getroot()
+        dk=int(mr.get('dark')=='true')
+        mu=mr.get('music') or '-'
+        f.write(f'{n} {dk} {ts} {mu}\n')
 loc={}
 for p in glob.glob(A+'/I18n/dialogs_es.properties'):
     for l in open(p,encoding='utf-8',errors='replace'):

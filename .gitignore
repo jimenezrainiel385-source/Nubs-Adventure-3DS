@@ -29,6 +29,7 @@ port3ds/*.sav
 port3ds/*.tmp
 
 # Local tooling / extracted source / caches
+analysis/
 codigo_original/
 builds/
 _cuarentena/

@@ -62,6 +62,7 @@ struct Game {
   EnvState env;
   std::vector<Deco> decos;
   std::map<std::string,std::pair<bool,int>> sectorEnv; // name -> (dark, tileset)
+  std::map<std::string,std::string> sectorMusic; // name -> music track from m.xml
   // presentation state driven by scripts
   bool canMove=true,canJump=true,canAct=true,letterbox=false,camFixed=false,hidden=false,talking=false,skipping=false;
   float camX=0,camY=0,zoomMul=1,fade=0,fadeTarget=0,fadeSpeed=0,tipTime=0; std::string anim,dialogId,speaker,tip,notice;
@@ -77,6 +78,8 @@ struct Game {
     bool isDark=it!=sectorEnv.end()?it->second.first:false;
     int ts=it!=sectorEnv.end()?it->second.second:0;
     env.resetForSector(isDark,ts);
+    auto mt=sectorMusic.find(sector().name);
+    if(mt!=sectorMusic.end()&&!mt->second.empty()) effects.music=mt->second;
   }
 
   void loadEntities(){
@@ -251,5 +254,8 @@ struct Game {
   std::set<long long> checkpoints;
   bool isCheckpoint(long long sid)const{ return checkpoints.count(sid)>0; }
   void loadCheckpoints(){ FILE* f=fopen((root+"/checkpoints.txt").c_str(),"rb"); long long v; while(f&&fscanf(f,"%lld",&v)==1) checkpoints.insert(v); if(f) fclose(f); }
-  void loadEnvMeta(){ FILE* f=fopen((root+"/env.txt").c_str(),"rb"); char n[64]; int dk,ts; while(f&&fscanf(f,"%63s %d %d",n,&dk,&ts)==3) sectorEnv[n]={dk!=0,ts}; if(f) fclose(f); }
+  void loadEnvMeta(){ FILE* f=fopen((root+"/env.txt").c_str(),"rb"); char l[160],n[64],m[64]; int dk,ts;
+    while(f&&fgets(l,sizeof l,f)){ m[0]=0; int k=sscanf(l,"%63s %d %d %63s",n,&dk,&ts,m);
+      if(k>=3){ sectorEnv[n]={dk!=0,ts}; if(k==4&&strcmp(m,"-")!=0) sectorMusic[n]=m; } }
+    if(f) fclose(f); }
 };
