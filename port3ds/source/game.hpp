@@ -4,6 +4,7 @@
 #include "core.hpp"
 #include "actors.hpp"
 #include "effects.hpp"
+#include "env.hpp"
 
 struct Save {
   int bx=1,by=30; long long spawn=0; int houseBuilt=0,money=0; bool boomerang=false,umbrella=false;
@@ -58,24 +59,35 @@ struct Game {
   std::vector<Zone> zones; std::vector<Exit> exits; std::vector<Spawn> spawns; std::vector<Pickup> pickups; std::string initialScript;
   std::vector<Actor> actors; float talkTime=0,mdir=0; // talkTime: dialogs with autoContinueAfter; mdir: angle kept by scripted moves
   Effects effects;
+  EnvState env;
+  std::vector<Deco> decos;
+  std::map<std::string,std::pair<bool,int>> sectorEnv; // name -> (dark, tileset)
   // presentation state driven by scripts
   bool canMove=true,canJump=true,canAct=true,letterbox=false,camFixed=false,hidden=false,talking=false,skipping=false;
   float camX=0,camY=0,zoomMul=1,fade=0,fadeTarget=0,fadeSpeed=0,tipTime=0; std::string anim,dialogId,speaker,tip,notice;
   Input pad; bool freeMove=false; float fx=0,fy=0,turn=0; int pendingX=-999,pendingY=0;
 
-  bool init(const std::string& r,const std::string& sv){ root=r; savePath=sv; sectors=loadSectors(r+"/sectors.txt"); loadCheckpoints(); return !sectors.empty(); }
+  bool init(const std::string& r,const std::string& sv){ root=r; savePath=sv; sectors=loadSectors(r+"/sectors.txt"); loadCheckpoints(); loadEnvMeta(); return !sectors.empty(); }
   int sectorAt(int bx,int by)const{ for(size_t i=0;i<sectors.size();i++) if(sectors[i].contains(bx,by)) return (int)i; return -1; }
   const Sector& sector()const{ return sectors[cur]; }
 
-  void resetScene(){ canMove=canJump=canAct=true; letterbox=camFixed=hidden=talking=freeMove=false; zoomMul=1; fade=fadeTarget=0; anim=tip=""; pad=Input(); script=Script(); effects=Effects(); }
+  void resetScene(){
+    canMove=canJump=canAct=true; letterbox=camFixed=hidden=talking=freeMove=false; zoomMul=1; fade=fadeTarget=0; anim=tip=""; pad=Input(); script=Script(); effects=Effects();
+    auto it=sectorEnv.find(sector().name);
+    bool isDark=it!=sectorEnv.end()?it->second.first:false;
+    int ts=it!=sectorEnv.end()?it->second.second:0;
+    env.resetForSector(isDark,ts);
+  }
 
   void loadEntities(){
-    zones.clear(); exits.clear(); spawns.clear(); pickups.clear(); actors.clear(); initialScript="";
+    zones.clear(); exits.clear(); spawns.clear(); pickups.clear(); actors.clear(); decos.clear(); initialScript="";
     FILE* f=fopen((root+"/ent/"+sector().name+".txt").c_str(),"rb"); if(!f) return; char l[256];
     while(fgets(l,sizeof l,f)){
       char k,s[64]={0}; long long sid; float x,y,w,h; int a,b;
       if(parseActor(l,actors)) continue;
       if(sscanf(l,"I %63s",s)==1) initialScript=s;
+      else if(sscanf(l,"F %d %f %f",&a,&x,&y)==3) decos.push_back({0,a,x,y,x*1.73f+y*0.61f});
+      else if(sscanf(l,"R %d %f %f",&a,&x,&y)==3) decos.push_back({1,a,x,y,0.f});
       else if(sscanf(l,"T %f %f %f %f %63s",&x,&y,&w,&h,s)==5) zones.push_back({x,y,w,h,s});
       else if(sscanf(l,"X %f %f %d %d",&x,&y,&a,&b)==4) exits.push_back({x,y,a,b});
       else if(sscanf(l,"S %lld %f %f %d %d",&sid,&x,&y,&a,&b)==5) spawns.push_back({sid,x,y,a!=0,b!=0});
@@ -181,6 +193,7 @@ struct Game {
       else if(sscanf(c,"move %f %f %f %f %f",&v,&w,&z,&u,&turn)==5){ // as AdvancedWalker.actOn: angle from direction, previous angle if none
         if(w!=0||z!=0) mdir=atan2f(z,w); freeMove=u!=0; fx=v*cosf(mdir); fy=v*sinf(mdir); }
       else if(sscanf(c,"fade %f %f",&v,&w)==2){ fadeTarget=v; if(w<=0){ fade=v; fadeSpeed=0; } else fadeSpeed=1/w; }
+      else if(sscanf(c,"particle %63s %f %f",a,&v,&w)==3){ if(!strcmp(a,"chimneySmoke1")) env.addSmokeEmitter(v,w); }
       else if(sscanf(c,"hide %f",&v)==1) hidden=v!=0;
       else if(!strncmp(c,"anim",4)) anim=strlen(c)>5?c+5:"";
       else if(sscanf(c,"tip %63s",a)==1){ tip=a; tipTime=6; }
@@ -202,6 +215,9 @@ struct Game {
     else hero.step(sector(),in,dt);
     for(auto& a:actors) a.step(sector(),dt);
     effects.step(dt);
+    bool hasCp=false; float cpx=0,cpy=0;
+    for(auto& sp:spawns) if(isCheckpoint(sp.sid)){ hasCp=true; cpx=sp.x; cpy=sp.y-0.89f; if(sp.sid==save.spawn) break; }
+    env.step(dt,decos,camFixed?camX:hero.x,camFixed?camY:hero.y,hasCp,cpx,cpy);
   }
   void update(const Input& in,bool confirm,float dt){
     if(fade!=fadeTarget){ float d=fadeSpeed*dt; fade=fade<fadeTarget?std::min(fadeTarget,fade+d):std::max(fadeTarget,fade-d); }
@@ -228,10 +244,11 @@ struct Game {
       else save.signs.insert(atoi(p.type.c_str()));
       pickups.erase(pickups.begin()+i); setSpawn(p.sid); write(); break;
     }
-    for(auto& sp:spawns) if(!sp.isDefault&&sp.sid!=save.spawn&&isCheckpoint(sp.sid)&&fabsf(hero.x-sp.x)<0.6f&&fabsf(hero.y-(sp.y-0.89f+2.5f))<3.4f){ setSpawn(sp.sid); write(); }
+    for(auto& sp:spawns) if(!sp.isDefault&&sp.sid!=save.spawn&&isCheckpoint(sp.sid)&&fabsf(hero.x-sp.x)<0.6f&&fabsf(hero.y-(sp.y-0.89f+2.5f))<3.4f){ setSpawn(sp.sid); env.triggerCheckpointBurst(sp.x,sp.y-0.89f); write(); }
     for(auto& z:zones) if(!z.fired&&touches(z.x,z.y,z.w,z.h)){ z.fired=true; run(z.script); }
   }
   std::set<long long> checkpoints;
   bool isCheckpoint(long long sid)const{ return checkpoints.count(sid)>0; }
   void loadCheckpoints(){ FILE* f=fopen((root+"/checkpoints.txt").c_str(),"rb"); long long v; while(f&&fscanf(f,"%lld",&v)==1) checkpoints.insert(v); if(f) fclose(f); }
+  void loadEnvMeta(){ FILE* f=fopen((root+"/env.txt").c_str(),"rb"); char n[64]; int dk,ts; while(f&&fscanf(f,"%63s %d %d",n,&dk,&ts)==3) sectorEnv[n]={dk!=0,ts}; if(f) fclose(f); }
 };

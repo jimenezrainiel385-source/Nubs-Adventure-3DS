@@ -44,8 +44,15 @@ with open(O+'/anims.txt','w',newline='\n') as f:
     m=re.search(r'^whisp\n.*\n\s*xy: (\d+), (\d+)\n\s*size: (\d+), (\d+)',atlas,re.M); x,y,w,h=map(int,m.groups())
     f.write(f'wisp {x} {y} 14 14 {w//14} 0.2 1\n')
 with open(O+'/sprites.txt','w',newline='\n') as f:
-    for n in ('diamondGreen','diamondBlue','diamondYellow','diamondRed','key','exclamationMark','questionMark'):
-        m=re.search(r'^'+n+r'\n.*\n\s*xy: (\d+), (\d+)\n\s*size: (\d+), (\d+)',atlas,re.M); f.write(n+' '+' '.join(m.groups())+'\n')
+    for n in ('diamondGreen','diamondBlue','diamondYellow','diamondRed','key','exclamationMark','questionMark',
+              'greenSkyFill','greenUpperHills','greenUpperHillFill','greenLowerHills','greenLowerHillFill',
+              'cloud01','cloud02','cloud03',
+              'flower1','flower2','flower3','flower4','flower5','flower6','flower7',
+              'stone1','stone2','stone3',
+              'checkpointBase','lightCheckpoint',
+              'simpleParticle','glowParticle1','smokeParticle1'):
+        m=re.search(r'^'+n+r'\n.*\n\s*xy: (\d+), (\d+)\n\s*size: (\d+), (\d+)',atlas,re.M)
+        if m: f.write(n+' '+' '.join(m.groups())+'\n')
 def yn(v): return v=='true'
 def compile_(el,out):
     for e in el:
@@ -71,6 +78,9 @@ def compile_(el,out):
             elif t=='playAnimation': c=f"aanim {sid} {int(yn(g('flippedX')))} {g('animation') or ''}"
             else: c=f"auntil {sid} {g('coordinate')} {g('comparator')} {g('value')}"
         elif t=='spawnWisp': p=e.find('position'); c=f"aspawn 2 wisp {p.find('x').text} {p.find('y').text}"  # Ally is sid 2
+        elif t=='spawnParticle' and g('name'):
+            p=e.find('position')
+            if p is not None: c=f"particle {g('name')} {p.find('x').text} {p.find('y').text}"
         elif t=='setLetterbox': c=f"letterbox {int(yn(g('enable')))}"
         elif t=='disableControls': c='controls 0 0 0'
         elif t=='enableControls': c=f"controls 1 {int(not yn(g('exceptActionA')))} {int(not yn(g('exceptActionB')))}"
@@ -143,8 +153,14 @@ for x,y,w,h,n,ts in play:
             px,py=vec(e); out.append(f"D {sid} {px} {py} { {'One':1,'Two':2,'Five':5,'Ten':10}[e.get('type')]}")
         elif c=='KeyData': px,py=vec(e); out.append(f"K {sid} {px} {py} {e.get('type')}")
         elif c=='SignData': px,py=vec(e); out.append(f"G {sid} {px} {py} {e.get('index')}")
+        elif c=='FlowerData': px,py=vec(e); out.append(f"F {int(e.get('index') or 0)} {px} {py}")
+        elif c=='StoneData': px,py=vec(e); out.append(f"R {int(e.get('index') or 0)} {px} {py}")
     open(f'{O}/ent/{n}.txt','w',newline='\n').write('\n'.join(out)+'\n')
 open(O+'/checkpoints.txt','w').write('\n'.join(cps)+'\n')
+with open(O+'/env.txt','w',newline='\n') as f:
+    for x,y,w,h,n,ts in play:
+        dk=int(ET.parse(f'{A}/sectors/{n}/m.xml').getroot().get('dark')=='true')
+        f.write(f'{n} {dk} {ts}\n')
 loc={}
 for p in glob.glob(A+'/I18n/dialogs_es.properties'):
     for l in open(p,encoding='utf-8',errors='replace'):

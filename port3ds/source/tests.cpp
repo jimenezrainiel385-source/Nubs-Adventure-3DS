@@ -60,4 +60,15 @@ int main(){
   { Save a; a.bx=5; a.by=10; a.spawn=-77; a.houseBuilt=2; a.money=40; a.boomerang=true; a.normalKeys=1; a.blueKeys=2; a.scripts={"x"}; a.items={"y"}; a.signGates={1}; a.sliverGates={2}; a.keyGates={3}; a.switches={4}; a.beamers={5}; a.riddles={6}; a.signs={3}; a.visited={{5,10}}; CHECK(a.write("rt.sav")); Save b; CHECK(b.read("rt.sav"));
     CHECK(b.bx==5&&b.spawn==-77&&b.houseBuilt==2&&b.money==40&&b.boomerang&&b.blueKeys==2&&b.normalKeys==1&&b.scripts==a.scripts&&b.items==a.items&&b.riddles==a.riddles&&b.keyGates==a.keyGates&&b.signs==a.signs&&b.visited==a.visited);
     FILE* f=fopen("rt.sav","wb"); fputs("NUBS2\nP 1 30 0",f); fclose(f); CHECK(!b.read("rt.sav")); remove("rt.sav"); }
+  // environment state: clouds, flower phases, fixed particle pool, checkpoint glow/ghost opacity
+  { EnvState ev; float c0=ev.clouds[0].x; std::vector<Deco> ds={{0,1,10,20,10*1.73f+20*0.61f},{0,2,12,20,12*1.73f+20*0.61f}};
+    CHECK(fabsf(ev.flowerAngle(ds[0])-ev.flowerAngle(ds[1]))>0.001f); // different sway phases
+    for(int i=0;i<60;i++) ev.step(1.f/60,ds,10,20,true,10,20);
+    CHECK(ev.clouds[0].x>c0); CHECK(ev.activeParticleCount()>0&&ev.activeParticleCount()<=EnvState::MAX_PARTICLES);
+    for(int i=0;i<200;i++) ev.spawnParticle(PK_POLLEN,10,20,0,1,2,1.5f);
+    CHECK(ev.activeParticleCount()==EnvState::MAX_PARTICLES); // strict pool cap
+    ev.triggerCheckpointBurst(10,20); CHECK(ev.activeParticleCount()<=EnvState::MAX_PARTICLES);
+    CHECK(ev.checkpointGlowAlpha(true)>ev.checkpointGlowAlpha(false));
+    CHECK(ev.checkpointHeroAlpha(true)>0.2f&&ev.checkpointHeroAlpha(true)<0.8f);
+    ev.resetForSector(true,3); CHECK(!ev.isOutdoor()&&ev.activeParticleCount()==0); }
   remove("test.sav"); printf("%d de %d comprobaciones correctas\n",total-fails,total); return fails!=0; }

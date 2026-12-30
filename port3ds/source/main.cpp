@@ -73,7 +73,7 @@ int main(){
     C2D_TextBufClear(buf);
     u32 white=C2D_Color32(255,255,255,255), black=C2D_Color32(0,0,0,255);
     auto say=[&](const std::string& str,float x,float y,float sc){ C2D_Text tx; C2D_TextParse(&tx,buf,str.c_str()); C2D_TextOptimize(&tx); C2D_DrawText(&tx,C2D_WithColor|C2D_WordWrap,x,y,0.95f,sc,sc,white,370.f); };
-    C2D_TargetClear(top,title?black:C2D_Color32(120,170,220,255)); C2D_SceneBegin(top);
+    C2D_TargetClear(top,title?black:(g.env.isOutdoor()?C2D_Color32(112,163,189,255):C2D_Color32(18,18,24,255))); C2D_SceneBegin(top);
     if(title){ say("Nubs' Adventure",130,80,0.8f); say(hasSave?"A: continuar     Y: partida nueva":"A: partida nueva",hasSave?70:140,140,0.6f); }
     else {
       const Sector& s=g.sector(); Hero& hero=g.hero; float u=8*z, hw=200/u, hh=120/u;
@@ -82,16 +82,138 @@ int main(){
       cx+=g.effects.ox/8; cy+=g.effects.oy/8; // hit and shake, after the sector clamp
       // Camera on a whole screen pixel: every layer rounds the same way, so nothing jitters against the rest.
       cx=floorf(cx*u+0.5f)/u; cy=floorf(cy*u+0.5f)/u;
+      C3D_Tex* e=texture("entities",1024);
+      auto subOf=[&](const Anim& a,int px)->Tex3DS_SubTexture{
+        return {(u16)a.w,(u16)a.h,px/1024.f,1-a.y/1024.f,(px+a.w)/1024.f,1-(a.y+a.h)/1024.f};
+      };
+      auto drawRect=[&](const Anim& a,float x0,float y0,float w0,float h0,float depth,const C2D_ImageTint* tint=nullptr){
+        Tex3DS_SubTexture sub=subOf(a,a.x);
+        C2D_DrawParams p={{floorf(x0),floorf(y0),w0,h0},{0,0},depth,0.f};
+        C2D_DrawImage(C2D_Image{e,&sub},&p,tint);
+      };
+      // Background sky, distant clouds, far mountains, mid clouds, near mountains (outdoor sectors only).
+      if(e&&g.env.isOutdoor()){
+        if(sprites.count("greenSkyFill")){
+          drawRect(sprites["greenSkyFill"],0,0,400.f,240.f,0.02f);
+        }
+        auto drawClouds=[&](int minVar,int maxVar,float depth){
+          static const char* cn[3]={"cloud01","cloud02","cloud03"};
+          for(int i=0;i<EnvState::MAX_CLOUDS;i++){
+            const Cloud& cl=g.env.clouds[i];
+            if(cl.variant<minVar||cl.variant>maxVar) continue;
+            auto it=sprites.find(cn[cl.variant]); if(it==sprites.end()) continue;
+            const Anim& a=it->second;
+            float px=fmodf(cl.x-cx*8*cl.parallax,Cloud::SPAN);
+            if(px<0) px+=Cloud::SPAN;
+            float sx=px-a.w*z;
+            if(sx<=400&&sx+a.w*z>=0) drawRect(a,sx,cl.y,a.w*z,a.h*z,depth);
+          }
+        };
+        auto drawHills=[&](const char* ridge,const char* fill,float pxMul,float pyMul,float baseY,float depthFill,float depthRidge){
+          if(!sprites.count(ridge)) return;
+          const Anim& r=sprites[ridge];
+          float tw=r.w*z, th=r.h*z;
+          float offX=fmodf(-cx*8*pxMul,tw); if(offX>0) offX-=tw;
+          float yTop=floorf(baseY+cy*8*pyMul*0.18f);
+          yTop=std::max(30.f,std::min(yTop,175.f));
+          for(float x=offX;x<400.f;x+=tw){
+            drawRect(r,x,yTop,tw,th,depthRidge);
+          }
+          if(sprites.count(fill)&&yTop+th<240.f){
+            drawRect(sprites[fill],0,yTop+th-1.f,400.f,240.f-(yTop+th)+1.f,depthFill);
+          }
+        };
+        drawClouds(2,2,0.04f); // farthest clouds behind upper hills
+        drawHills("greenUpperHills","greenUpperHillFill",0.14f,0.06f,78.f,0.05f,0.06f);
+        drawClouds(0,1,0.08f); // nearer clouds between hill planes
+        drawHills("greenLowerHills","greenLowerHillFill",0.28f,0.12f,108.f,0.09f,0.10f);
+      }
       // Block.finish shows only pixels 2..510 of each 512x512 block, so its top edge is 4 px above the tile grid.
       static const Tex3DS_SubTexture block={508,508,2/512.f,1-2/512.f,510/512.f,1-510/512.f};
-      for(const char* layer:{"back","front"}) for(int i=0;i<s.w;i++) for(int j=0;j<s.h;j++){
-        float X=200+(i*63-cx)*u, Y=120-((j+1)*63-cy)*u-4*z; if(X>400||Y>240||X+508*z<0||Y+508*z<0) continue;
-        char n[32]; snprintf(n,sizeof n,"b%03d_%03d_%s",s.x+i,s.y+j,layer); C3D_Tex* tx=texture(n,512);
-        if(tx) C2D_DrawImageAt(C2D_Image{tx,&block},floorf(X),floorf(Y),0.2f,nullptr,z,z); }
-      if(C3D_Tex* e=texture("entities",1024)){
-        auto draw=[&](const Anim& a,int px,float X,float Y,float depth,bool flip){
-          Tex3DS_SubTexture sub={(u16)a.w,(u16)a.h,px/1024.f,1-a.y/1024.f,(px+a.w)/1024.f,1-(a.y+a.h)/1024.f};
-          C2D_DrawImageAt(C2D_Image{e,&sub},floorf(X),floorf(Y),depth,nullptr,flip?-z:z,z); };
+      for(int li=0;li<2;li++){ const char* layer=li?"front":"back"; float bdepth=li?0.22f:0.20f;
+        for(int i=0;i<s.w;i++) for(int j=0;j<s.h;j++){
+          float X=200+(i*63-cx)*u, Y=120-((j+1)*63-cy)*u-4*z; if(X>400||Y>240||X+508*z<0||Y+508*z<0) continue;
+          char n[32]; snprintf(n,sizeof n,"b%03d_%03d_%s",s.x+i,s.y+j,layer); C3D_Tex* tx=texture(n,512);
+          if(tx) C2D_DrawImageAt(C2D_Image{tx,&block},floorf(X),floorf(Y),bdepth,nullptr,z,z); } }
+      if(e){
+        auto draw=[&](const Anim& a,int px,float X,float Y,float depth,bool flip,const C2D_ImageTint* tint=nullptr){
+          Tex3DS_SubTexture sub=subOf(a,px);
+          C2D_DrawImageAt(C2D_Image{e,&sub},floorf(X),floorf(Y),depth,tint,flip?-z:z,z); };
+        // Ambient ground particles (pollen) and chimney smoke behind terrain decoration.
+        for(int i=0;i<EnvState::MAX_PARTICLES;i++){
+          const EnvParticle& pt=g.env.particles[i];
+          if(!pt.active||pt.kind==PK_CHECKPOINT) continue;
+          float sx=200+(pt.x-cx)*u, sy=120-(pt.y-cy)*u;
+          if(sx<-16||sx>416||sy<-16||sy>256) continue;
+          float al=EnvState::particleAlpha(pt); if(al<=0.01f) continue;
+          u8 ab=(u8)(255*std::min(1.f,al));
+          C2D_ImageTint tint;
+          if(pt.kind==PK_POLLEN&&sprites.count("simpleParticle")){
+            C2D_PlainImageTint(&tint,C2D_Color32(187,194,142,ab),1.0f);
+            float sz=std::max(1.f,pt.size*z);
+            drawRect(sprites["simpleParticle"],sx-sz/2,sy-sz/2,sz,sz,0.25f,&tint);
+          } else if(pt.kind==PK_SMOKE&&sprites.count("smokeParticle1")){
+            C2D_PlainImageTint(&tint,C2D_Color32(151,151,151,ab),1.0f);
+            float sz=pt.size*z;
+            drawRect(sprites["smokeParticle1"],sx-sz/2,sy-sz/2,sz,sz,0.26f,&tint);
+          }
+        }
+        // Stones and animated flowers from e.xml (FlowerData / StoneData).
+        static const char* flNames[7]={"flower1","flower2","flower3","flower4","flower5","flower6","flower7"};
+        static const char* stNames[3]={"stone1","stone2","stone3"};
+        for(auto& d:g.decos){
+          float sx=200+(d.x-cx)*u, sy=120-(d.y-cy)*u;
+          if(sx<-24||sx>424||sy<-24||sy>264) continue;
+          if(d.kind==1){
+            int idx=std::max(0,std::min(2,d.index)); auto it=sprites.find(stNames[idx]); if(it==sprites.end()) continue;
+            const Anim& a=it->second;
+            draw(a,a.x,sx-a.w*z/2,sy-a.h*z,0.28f,false);
+          } else {
+            int idx=std::max(0,std::min(6,d.index)); auto it=sprites.find(flNames[idx]); if(it==sprites.end()) continue;
+            const Anim& a=it->second;
+            Tex3DS_SubTexture sub=subOf(a,a.x);
+            float W=a.w*z, H=a.h*z;
+            C2D_DrawParams p={{floorf(sx),floorf(sy),W,H},{W/2.f,H},0.32f,g.env.flowerAngle(d)};
+            C2D_DrawImage(C2D_Image{e,&sub},&p,nullptr);
+          }
+        }
+        // Checkpoints: base pad, pulsing light glow, and translucent hero silhouette (real alpha blending).
+        for(auto& sp:g.spawns){
+          if(!g.isCheckpoint(sp.sid)) continue;
+          float sx=200+(sp.x-cx)*u, sy=120-((sp.y-0.89f)-cy)*u;
+          if(sx<-60||sx>460||sy<-60||sy>300) continue;
+          bool active=(sp.sid==g.save.spawn);
+          if(sprites.count("checkpointBase")){
+            const Anim& a=sprites["checkpointBase"];
+            draw(a,a.x,sx-a.w*z/2,sy-a.h*z/2,0.35f,false);
+          }
+          if(sprites.count("lightCheckpoint")){
+            const Anim& a=sprites["lightCheckpoint"];
+            C2D_ImageTint tint; C2D_AlphaImageTint(&tint,g.env.checkpointGlowAlpha(active));
+            float W=a.w*z, H=a.h*z;
+            drawRect(a,sx-W/2,sy-H*0.62f,W,H,0.36f,&tint);
+          }
+          if(anims.count("heroIdle")){
+            const Anim& a=anims["heroIdle"];
+            int f=((int)(g.env.time/a.t))%std::max(1,a.n);
+            C2D_ImageTint tint; C2D_AlphaImageTint(&tint,g.env.checkpointHeroAlpha(active));
+            draw(a,a.x+a.w*f,sx-a.w*z/2,sy-a.h*z,0.38f,!sp.right,&tint);
+          }
+        }
+        // Checkpoint glow motes.
+        if(sprites.count("glowParticle1")){
+          const Anim& gp=sprites["glowParticle1"];
+          for(int i=0;i<EnvState::MAX_PARTICLES;i++){
+            const EnvParticle& pt=g.env.particles[i];
+            if(!pt.active||pt.kind!=PK_CHECKPOINT) continue;
+            float sx=200+(pt.x-cx)*u, sy=120-(pt.y-cy)*u;
+            if(sx<-16||sx>416||sy<-16||sy>256) continue;
+            float al=EnvState::particleAlpha(pt); if(al<=0.01f) continue;
+            C2D_ImageTint tint; C2D_PlainImageTint(&tint,C2D_Color32(255,250,220,(u8)(255*std::min(1.f,al))),1.0f);
+            float sz=pt.size*z;
+            drawRect(gp,sx-sz/2,sy-sz/2,sz,sz,0.39f,&tint);
+          }
+        }
         for(auto& p:g.pickups){ const char* n=p.kind=='K'?"key":p.kind=='D'?(p.type=="1"?"diamondGreen":p.type=="2"?"diamondBlue":p.type=="5"?"diamondYellow":"diamondRed"):nullptr;
           if(n&&sprites.count(n)){ const Anim& a=sprites[n]; draw(a,a.x,200+(p.x-cx)*u-a.w*z/2,120-(p.y-cy)*u-a.h*z/2,0.4f,false); } }
         // Scene actors: centred on their position; characters 8.6 px higher. The house front layer goes over the hero.
