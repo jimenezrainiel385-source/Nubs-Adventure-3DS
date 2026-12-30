@@ -20,7 +20,8 @@ STATE_PATH = Path("HANDOFF/CLAUDE_CURRENT_STATE.md")
 
 def read_field(text: str, field: str) -> str | None:
     # Accept "- Status: VALUE" and "- **Status:** VALUE".
-    pattern = rf"^\s*-\s*(?:\*\*)?{re.escape(field)}(?::\*\*)?:\s*(.*?)\s*$"
+    label = re.escape(field)
+    pattern = rf"^\s*-\s*(?:\*\*{label}:\*\*|{label}:)\s*(.*?)\s*$"
     match = re.search(pattern, text, re.M | re.I)
     return match.group(1).strip() if match else None
 
