@@ -27,6 +27,6 @@ Append-only chronological record of meaningful work by all agents. Newest entrie
 - **Files changed:** `README.md`, `PROJECT_STATUS.md`, `CONTRIBUTING.md`, `HANDOFF/CURRENT_STATE.md`, `HANDOFF/CLAUDE_CURRENT_STATE.md`, plus the three shared collaboration files.
 - **Tests:** Documentation and GitHub file writes only. No code tests or 3DS build were run in this task.
 - **Evidence:** Existing recorded host test: `source/tests.cpp` compiled with g++17; historical ROMFS test execution returned 26/53 and compatibility is unverified. No devkitPro/Azahar/hardware verification claimed.
-- **Commit(s):** See the commit sequence for COLLAB-001 in the repository history; final commit SHA will be appended after all files are published.
+- **Published commits:** `320218a` (README), `738f460` (PROJECT_STATUS), `d0b914d` (CONTRIBUTING), `0984913` (CURRENT_STATE), `30ceed3` (Claude checkpoint), `97b8f7d` (shared status registry), `3c8bbfc` (shared activity log), `5a3552a` (shared protocol), `d0f8171` (ChatGPT state), `1458ea4` (ChatGPT work log). All are on `integration/port3ds-source`.
 - **Limitations:** This registry is a manual shared protocol, not automatic live telemetry. Each agent must follow it and push its own changes. Codex/Hermes activity is not inferred.
-- **Next action:** Verify the resulting branch tree and publish final checkpoint SHA.
+- **Next action:** Other agents must read the shared protocol and publish their own session checkpoints before claiming work.
