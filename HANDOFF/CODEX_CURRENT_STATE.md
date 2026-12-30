@@ -9,4 +9,5 @@
 - **Files changed:** `port3ds/source/tests.cpp` (two GAP-001 regression assertions), `EVIDENCE/MASTER_RECONSTRUCTION_REPORT.md` (factual correction and recovery results), `TASKS/ACTIVE_TASKS.md` (emulator follow-up), and Codex/shared handoff records.
 - **Tests:** test source syntax-check PASS (exit 0); `make -B` PASS (exit 0); Azahar loaded title but the new-game render was black, so transition is NOT VERIFIED; no hardware test.
 - **Build outputs:** `port3ds/nubs.3dsx` 30,990,096 B; `nubs.elf` 1,961,304 B; `nubs.smdh` 14,016 B.
+- **Commit / publication:** `f163171f552973773edd0c7d9f9b72d3f21dedbe` pushed to `origin/integration/port3ds-source`.
 - **Next:** resolve the black screen and visibly verify the `house` → `lost` transition before taking GAP-002.

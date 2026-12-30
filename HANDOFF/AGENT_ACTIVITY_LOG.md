@@ -84,3 +84,17 @@ Append-only chronological record of meaningful work by all agents. Newest entrie
 - **Files changed:** `HANDOFF/AGENT_STATUS.md`, `HANDOFF/AGENT_ACTIVITY_LOG.md` (session-start records only).
 - **Tests:** Not run yet.
 - **Next action:** inspect music priority and run focused converter/parser/build checks.
+
+---
+
+## 2026-12-30T15:20:00Z — Codex — MASTER-RECON-001-RECOVERY closeout
+
+- **Agent:** Codex.
+- **Action:** Verified existing GAP-001 implementation and regenerated a clean Old 3DS build. Added focused test assertions for the opening scripted `house` track and the destination `lost` track. Reconciled stale report wording and recorded an emulator follow-up.
+- **Files changed:** `port3ds/source/tests.cpp`, `EVIDENCE/MASTER_RECONSTRUCTION_REPORT.md`, `TASKS/ACTIVE_TASKS.md`, `HANDOFF/AGENT_STATUS.md`, `HANDOFF/AGENT_ACTIVITY_LOG.md`, `HANDOFF/CODEX_CURRENT_STATE.md`, `HANDOFF/CODEX_WORK_LOG.md`.
+- **Commands and tools:** `arm-none-eabi-g++ ... -fsyntax-only source/tests.cpp` (exit 0); `make -B` in `port3ds/` with `DEVKITPRO=C:/devkitPro`, `DEVKITARM=C:/devkitPro/devkitARM`, `CTRULIB=C:/devkitPro/libctru` (exit 0); Azahar 2127.1.1 GUI launch.
+- **Tests and exact results:** Syntax-only passed. Build passed; `.3dsx` 30,990,096 B, `.elf` 1,961,304 B, `.smdh` 14,016 B. Azahar loaded the title at 60 FPS, but new-game rendering became black; `house` → `lost` behavior remains unverified. No Old 3DS hardware test.
+- **Evidence:** `EVIDENCE/MASTER_RECONSTRUCTION_REPORT.md` recovery section; source/generated `lost.ogg` SHA-256 matched; `env.txt` maps `s003_030_4_2` to `lost`.
+- **Commit and remote branch:** `f163171f552973773edd0c7d9f9b72d3f21dedbe` pushed to `origin/integration/port3ds-source`; push succeeded. `main` was not targeted.
+- **Status / limitations:** Nine master docs and local analysis workspace were present; no videos/APK assets were regenerated. Source implementation and build are verified; emulator functional validation is pending.
+- **Next action:** diagnose black render in Azahar, then verify sector transition and music priority. Do not begin GAP-002 until this bounded verification is resolved or separately scoped.

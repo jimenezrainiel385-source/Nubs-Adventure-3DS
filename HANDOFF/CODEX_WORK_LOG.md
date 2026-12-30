@@ -14,3 +14,4 @@
 - Full build passed: `make -B` in `port3ds/`, with DEVKITPRO/DEVKITARM/CTRULIB set to `C:/devkitPro`, `C:/devkitPro/devkitARM`, `C:/devkitPro/libctru` (exit 0; artifacts 30,990,096 / 1,961,304 / 14,016 bytes).
 - Azahar 2127.1.1 loaded the `.3dsx` and displayed title at 60 FPS. New game then rendered black; no sector/music behavior was verified. No Old 3DS hardware test.
 - All nine master docs and 13 contact sheets plus manifest/scripts exist. No research outputs were regenerated.
+- Committed and pushed recovery checkpoint `f163171f552973773edd0c7d9f9b72d3f21dedbe` to `origin/integration/port3ds-source`; main was not targeted. Push verification and remaining emulator limitation are recorded in the shared activity log.
