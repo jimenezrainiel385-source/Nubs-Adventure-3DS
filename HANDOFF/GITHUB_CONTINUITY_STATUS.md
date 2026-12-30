@@ -9,6 +9,7 @@ This file records the state of the repository's remote continuity infrastructure
 - `1895fd595080ad4454edb06ae381f2b3c42b847f` — added regression tests for idle, completed, missing timestamp, and invalid status cases.
 - `a53da70310e39c32588b23acb33de680552140ff` — workflow runs watchdog unit tests on relevant pushes as well as on its schedule/manual dispatch.
 - `45c5b69178ec0a005bccc5c262e2a8f777077355` — protocol now requires pushing coherent commits before calling checkpoints durable.
+- `a6b5648155fc77f3cf8d01b8d0c3395a9aa26d98` — corrected bold Markdown field parsing after CI exposed a failing regression test.
 
 ## Verified facts
 - Default branch: `main`.
@@ -16,9 +17,8 @@ This file records the state of the repository's remote continuity infrastructure
 - The current-state file still records Claude as IDLE and AUDIT-001 as performed by ChatGPT. It was not rewritten to attribute these infrastructure edits to Claude.
 - Workflow YAML and test source have been published. The workflow is configured for a 15-minute schedule, manual dispatch, and relevant pushes.
 
-## Not yet verified
-- A GitHub Actions run completing successfully after these changes. The workflow must be checked in Actions; a published workflow file is not proof of execution.
-- Regression test execution on GitHub-hosted runner.
+## Remaining external prerequisites
+- **Verified 2026-12-30:** GitHub Actions run #7 completed successfully on commit `a6b5648155fc77f3cf8d01b8d0c3395a9aa26d98`. All four regression tests passed; the checkpoint freshness step also passed. [Run #7](https://github.com/jimenezrainiel385-source/Nubs-Adventure-3DS/actions/runs/52750390969).
 - Any uncommitted or unpushed files on a developer/agent machine.
 - Shared access to the 186 MB original archive.
 - Presence of the full port source tree and build artifacts in this repository.
