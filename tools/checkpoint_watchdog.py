@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Check whether Claude's remote GitHub checkpoint is stale.
 
+Accepts both plain and bold Markdown field labels.
+
 Exit codes:
   0: no alert (idle/completed/recent checkpoint)
   2: stale in-progress checkpoint or malformed state
@@ -17,8 +19,10 @@ STATE_PATH = Path("HANDOFF/CLAUDE_CURRENT_STATE.md")
 
 
 def read_field(text: str, field: str) -> str | None:
-    match = re.search(rf"^\s*-\s*\*\*{re.escape(field)}:\*\*\s*(.*?)\s*$", text, re.M)
-    return match.group(1) if match else None
+    # Accept "- Status: VALUE" and "- **Status:** VALUE".
+    pattern = rf"^\s*-\s*(?:\*\*)?{re.escape(field)}(?::\*\*)?:\s*(.*?)\s*$"
+    match = re.search(pattern, text, re.M | re.I)
+    return match.group(1).strip() if match else None
 
 
 def main() -> int:
