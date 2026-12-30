@@ -1,5 +1,12 @@
 # Active Tasks — AUDIT-001
 
+## INFRA-001
+- Estado: IMPLEMENTACIÓN PARCIAL; ver `EVIDENCE/INFRA-001_REPORT.md`.
+- Hecho: inventario SHA-256 local de 13 vídeos; CLI de metadatos/consulta; VIEW cooperativo; QA de pares de imágenes; runner de tests/scan; documentación y workflow CI.
+- Límite: FFmpeg/FFprobe no disponibles; no se generaron nuevos frames, eventos, secuencias ni hojas. Claude/Hermes no fueron registrados ni se verificó su acceso a los medios locales.
+- Validación: 9 tests Python pasan; build Old 3DS compila; no se abrió Azahar.
+- Pendiente: dotar el entorno de FFmpeg/FFprobe autorizado para completar inventario de streams y procesamiento adaptativo.
+
 ## DEX-001
 - Objetivo: recuperar código Java aproximado y call graph.
 - Estado: BLOQUEADO.

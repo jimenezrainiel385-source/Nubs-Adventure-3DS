@@ -38,6 +38,10 @@ Repositorio central de coordinación, investigación y desarrollo de la adaptaci
 | `DEVELOPMENT/` | Arquitectura y fases. |
 | `port3ds/` | Código fuente del port integrado. |
 
+## Infraestructura de reconstrucción y QA
+
+La entrega INFRA-001 está descrita en [EVIDENCE/INFRA-001_REPORT.md](EVIDENCE/INFRA-001_REPORT.md). VIEW es un registro cooperativo local, no un monitor automático. El índice guarda hashes localmente; los vídeos y sus derivados no se publican. Los comandos están en [HANDOFF/INSTALL_AND_CLI.md](HANDOFF/INSTALL_AND_CLI.md).
+
 ## Estados de evidencia y validación
 
 Clasificar afirmaciones como **confirmado**, **provisional**, **inferido**, **en conflicto** o **desconocido**. Para entregables técnicos registrar por separado: INVESTIGADO, IMPLEMENTADO, COMPILADO, EJECUTADO, PROBADO EN EMULADOR y VERIFICADO EN HARDWARE.

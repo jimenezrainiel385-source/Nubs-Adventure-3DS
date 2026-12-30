@@ -1,0 +1,33 @@
+name: Project infrastructure checks
+
+on:
+  push:
+    branches: ["integration/**"]
+    paths:
+      - "tools/**"
+      - "tests/**"
+      - "HANDOFF/**"
+      - ".github/workflows/infrastructure.yml"
+  pull_request:
+    paths:
+      - "tools/**"
+      - "tests/**"
+      - "HANDOFF/**"
+      - ".github/workflows/infrastructure.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  python-infrastructure:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+      - name: Install optional image comparison dependency
+        run: python -m pip install Pillow
+      - name: Test tools and scan tracked files
+        run: python tools/testing/run.py

@@ -15,3 +15,11 @@
 - Azahar 2127.1.1 loaded the `.3dsx` and displayed title at 60 FPS. New game then rendered black; no sector/music behavior was verified. No Old 3DS hardware test.
 - All nine master docs and 13 contact sheets plus manifest/scripts exist. No research outputs were regenerated.
 - Committed and pushed recovery checkpoint `f163171f552973773edd0c7d9f9b72d3f21dedbe` to `origin/integration/port3ds-source`; main was not targeted. Push verification and remaining emulator limitation are recorded in the shared activity log.
+
+## 2026-12-30 — INFRA-001 implementation and verification
+- Added local video metadata/query CLI, cooperative VIEW registry/dashboard, Pillow image comparison and test runner with tracked-file scan.
+- Inventory command hashed all 13 source MKVs (3,315,947,360 bytes); ffprobe was unavailable, so stream details remain unknown. Wrote local ignored manifest at analysis/master_reconstruction/manifests/video-index.json. No frames/events/sequences were generated.
+- Added controlled test fixtures; python tools/testing/run.py passed 9 tests and found no tracked prohibited candidates, including an active-file conflict warning fixture.
+- Old 3DS build: first invocation used backslash env paths and failed to locate 3ds.h; corrected slash paths and make -B passed. Artifacts: 30,990,096 / 1,961,304 / 14,016 bytes.
+- Did not open Azahar. No new emulator or hardware verification. No actual reference/candidate visual pair existed; visual QA was tested using generated fixtures.
+- Updated repository handoffs/docs, CI workflow, active-task/gap notes and shared skill instructions. Claude/Hermes local-media access remains unverified.

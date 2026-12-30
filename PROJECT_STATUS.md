@@ -2,7 +2,9 @@
 
 **Última actualización:** 2026-12-30  
 **Rama de referencia:** `integration/port3ds-source`  
-**Estado global:** código del prototipo integrado; validación funcional y build para Old 3DS pendientes.
+**Estado global:** código del prototipo integrado; build limpio Old 3DS pasado en INFRA-001; validación funcional pendiente.
+
+**Infraestructura INFRA-001:** herramientas locales de metadatos de vídeo, registro VIEW cooperativo, comparación de imágenes y runner de pruebas añadidos en `tools/`. El inventario SHA-256 local abarca 13 fuentes; FFprobe no estuvo disponible, por lo que los metadatos audiovisuales no se reprobaron. 8 pruebas Python y un build Old 3DS pasaron. Informe: `EVIDENCE/INFRA-001_REPORT.md`.
 
 ## Estado técnico comprobado
 

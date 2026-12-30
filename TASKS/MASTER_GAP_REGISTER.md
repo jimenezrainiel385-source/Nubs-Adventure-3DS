@@ -2,7 +2,7 @@
 
 | GAP ID | System | Priority | Severity | Original vs Port | Dependencies | Acceptance Criteria | Suggested Role |
 |---|---|---|---|---|---|---|---|
-| `GAP-001` | Sector Music (`house` → `lost`) | **P0** | Medium | `s003_030_4_2` sets `music="lost"` in `m.xml`, port never copies/plays `lost.ogg` | None | `lost.ogg` copied locally by `convert.py`, `env.txt` stores sector music, `game.hpp` switches cleanly on sector enter | **Antigravity (fixed this session)** |
+| `GAP-001` | Sector Music (`house` → `lost`) | **P0** | Medium | Source/converter mapping and regression assertions exist; emulator session previously rendered black, so transition behavior remains unverified | Resolve black render; verify `s001_030_2_2` → `s003_030_4_2` and script priority | Source and Old 3DS build pass; visibly confirm the `house` → `lost` transition before marking resolved | **Implementation recorded; functional verification pending** |
 | `GAP-002` | Core Collision & Hazards (`Spikes`, `Mine`, `Water`, `Acid`, `Lava`) | **P1** | Critical | 314 mines, 153 spikes, 40 water, acid/lava pools missing | None | Touching lethal hazard triggers death sequence and checkpoint respawn | Claude / Codex |
 | `GAP-003` | Death Sequence Visuals (`deathSoulPowder1`) | **P1** | Medium | Original shows black screen + glowing white Nubs + soul particles (`[P01 — 00:07:23]`); port shows text only | `GAP-002` | Death triggers fade-to-black, bright hero flash, soul particles, then respawn | Antigravity / Claude |
 | `GAP-004` | Sector Expansion (`45` missing sectors) | **P1** | Critical | Only `11/56` sectors converted | `convert.py` budget for Old 3DS | All 4 tilesets converted on demand with lazy LRU texture cache | Claude / Codex |

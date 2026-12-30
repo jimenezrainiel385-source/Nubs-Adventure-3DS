@@ -1,13 +1,11 @@
-# Codex Current State — MASTER-RECON-001-RECOVERY
+# Codex Current State — INFRA-001
 
-- **Status:** RECOVERY VERIFIED; emulator functional validation remains pending.
-- **Branch:** `integration/port3ds-source`
-- **Starting HEAD (local and origin):** `515774150c9ceb1c0bd80548ab1c50ce6403a85f`
-- **Starting working tree:** clean.
-- **Objective:** Reconcile Antigravity’s interruption state with repository/source/build evidence and safely complete verification and handoff.
-- **Scope:** GAP-001 (`lost.ogg` sector music); verify existing reports and local analysis outputs; only run focused tests/build. Do not repeat video/APK analysis.
-- **Files changed:** `port3ds/source/tests.cpp` (two GAP-001 regression assertions), `EVIDENCE/MASTER_RECONSTRUCTION_REPORT.md` (factual correction and recovery results), `TASKS/ACTIVE_TASKS.md` (emulator follow-up), and Codex/shared handoff records.
-- **Tests:** test source syntax-check PASS (exit 0); `make -B` PASS (exit 0); Azahar loaded title but the new-game render was black, so transition is NOT VERIFIED; no hardware test.
-- **Build outputs:** `port3ds/nubs.3dsx` 30,990,096 B; `nubs.elf` 1,961,304 B; `nubs.smdh` 14,016 B.
-- **Commit / publication:** `f163171f552973773edd0c7d9f9b72d3f21dedbe` pushed to `origin/integration/port3ds-source`.
-- **Next:** resolve the black screen and visibly verify the `house` → `lost` transition before taking GAP-002.
+- Status: IMPLEMENTED (partial scope); tests and Old 3DS build passed; media pipeline expansion blocked by absent FFmpeg/FFprobe.
+- Branch: integration/port3ds-source.
+- Starting commit: 0dc741ff7fbd01039c87fadd2ff110ade6a27d22; starting tree clean and upstream matched.
+- Implemented: metadata inventory/query and optional frame extract; cooperative VIEW CLI/dashboard; pairwise Pillow visual QA; Python test runner and tracked-file protection scan; CI workflow and handoff docs.
+- Video inventory: 13/13 MKVs hashed (3,315,947,360 bytes total). Local ignored manifest: analysis/master_reconstruction/manifests/video-index.json. 0/13 probed; codec, dimensions, FPS, duration and audio remain unknown in this session.
+- Validation: python tools/testing/run.py — 9 tests PASS, zero tracked prohibited candidates. Old 3DS make -B — PASS. Build outputs: nubs.3dsx 30,990,096 B; nubs.elf 1,961,304 B; nubs.smdh 14,016 B.
+- Emulator/hardware: Azahar not opened per task constraint; no new emulator or hardware tests.
+- Files: see EVIDENCE/INFRA-001_REPORT.md and Git diff.
+- Next: publish this infrastructure checkpoint on integration/port3ds-source; obtain approved FFmpeg/FFprobe availability before attempting full stream inventory and event/sequence processing.

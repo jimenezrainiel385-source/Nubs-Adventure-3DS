@@ -98,3 +98,15 @@ Append-only chronological record of meaningful work by all agents. Newest entrie
 - **Commit and remote branch:** `f163171f552973773edd0c7d9f9b72d3f21dedbe` pushed to `origin/integration/port3ds-source`; push succeeded. `main` was not targeted.
 - **Status / limitations:** Nine master docs and local analysis workspace were present; no videos/APK assets were regenerated. Source implementation and build are verified; emulator functional validation is pending.
 - **Next action:** diagnose black render in Azahar, then verify sector transition and music priority. Do not begin GAP-002 until this bounded verification is resolved or separately scoped.
+
+---
+
+## 2026-12-30 — Codex — INFRA-001
+
+- Objective: implement and validate reusable local video-index, VIEW, visual-QA and testing infrastructure without opening Azahar or publishing protected material.
+- Branch/start: integration/port3ds-source; clean at 0dc741ff7fbd01039c87fadd2ff110ade6a27d22 and upstream matched.
+- Files: tools/video_reconstruction/query.py, tools/view/view.py, tools/visual_qa/compare.py, tools/testing/run.py, tests/infra_tools_test.py, .github/workflows/infrastructure.yml, README.md, PROJECT_STATUS.md, TASKS/ACTIVE_TASKS.md, TASKS/MASTER_GAP_REGISTER.md, EVIDENCE/INFRA-001_REPORT.md and HANDOFF docs. Shared skill SKILL.md updated locally outside this repository.
+- Inventory: SHA-256 completed for 13 local MKVs totaling 3,315,947,360 bytes. Manifest remains local/ignored. ffprobe unavailable; 0 stream probes, no frames/events/sequences regenerated.
+- Validation: python tools/testing/run.py passed 9 tests; prohibited tracked-file scan found none. Old 3DS make -B passed after correcting environment path separators. No Azahar or hardware test.
+- Limitations: VIEW is cooperative, not automatic; Claude/Hermes access to local evidence was not verified. Visual QA was exercised only with generated fixtures.
+- Publication: pending final diff review and push to integration/port3ds-source. No main changes.
