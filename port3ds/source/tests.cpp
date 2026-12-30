@@ -29,7 +29,9 @@ int main(){
     CHECK(ally&&!h.script.active); printf("Ally: Nubs termina en %.1f %.1f\n",h.hero.x,h.hero.y); remove("ally.sav"); }
   Game g; CHECK(g.init("romfs","test.sav")); remove("test.sav"); g.newGame();
   CHECK(g.sector().x==1&&g.sector().y==30); CHECK(g.script.name=="theFall"&&g.script.active); CHECK(!g.save.boomerang&&g.save.money==0&&g.save.scripts.empty());
+  g.update(Input(),false,1.f/60); CHECK(g.effects.music=="house"); // the opening script's music command runs before the sector transition
   g.skip(); CHECK(g.sector().x==3&&g.sector().y==30); CHECK(g.script.name=="theWakeUp");
+  CHECK(g.effects.music=="lost"); // the destination sector default takes effect once on entry
   // control is locked during the scene
   { float x=g.hero.x; Input r; r.right=true; tick(g,60,r); CHECK(fabsf(g.hero.x-x)<0.01f); }
   g.skip(); CHECK(!g.script.active); CHECK(g.save.scripts.count("theWakeUp")==1); CHECK(g.canMove&&!g.canJump&&g.hero.walking);

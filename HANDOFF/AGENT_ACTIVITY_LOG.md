@@ -73,3 +73,14 @@ Append-only chronological record of meaningful work by all agents. Newest entrie
 - **Evidence / output location:** `EVIDENCE/MASTER_RECONSTRUCTION_REPORT.md`; local gitignored `analysis/master_reconstruction/`.
 - **Status / limitations:** Pass 1 coarse sampling completed across all 13 videos; MKV audio stream unreadable by 2012 `ffmpeg.exe` (audio mapped via original OGGs); JADX remains blocked (`DEX-001`); no host `g++`, no Azahar run, no Old 3DS hardware test.
 - **Next action:** Test `port3ds/nubs.3dsx` in Azahar (`house` → `lost` transition + zoom 2.0 + RGBA8 checkpoint), then proceed to Milestone 2 (`GAP-002`/`GAP-003`/`GAP-006`).
+
+---
+
+## 2026-12-30T15:09:47Z — Codex — MASTER-RECON-001-RECOVERY
+
+- **Agent:** Codex.
+- **Action:** Started recovery audit from the existing `integration/port3ds-source` checkout. Initial local status was clean and HEAD matched origin at `515774150c9ceb1c0bd80548ab1c50ce6403a85f`.
+- **Scope:** Verify the reported GAP-001 source change, generated ROMFS/build artifact, tests and handoff; do not restart the video/APK reconstruction or modify gameplay videos/assets.
+- **Files changed:** `HANDOFF/AGENT_STATUS.md`, `HANDOFF/AGENT_ACTIVITY_LOG.md` (session-start records only).
+- **Tests:** Not run yet.
+- **Next action:** inspect music priority and run focused converter/parser/build checks.

@@ -8,7 +8,7 @@
 |---|---|---|---|---|---|
 | ChatGPT | Research, reverse-engineering direction, documentation, repository coordination and audits | IDLE after continuity setup | None | This commit; see common activity log | Pick next research/audit task and register start |
 | Claude | Programming and implementation when assigned | IDLE (last recorded checkpoint) | None | Existing Claude checkpoint; no new Claude session claimed | Read shared protocol and await/receive a specific task |
-| Codex | No standing assignment in current project protocol | NOT TRACKED | None | No verified session entry | Do not assume work; register only when explicitly assigned |
+| Codex | Recovery verification, bounded tests/build audit, repository coordination | ACTIVE — MASTER-RECON-001-RECOVERY | Verify GAP-001 implementation/build/handoff; no port-wide work | 2026-12-30T15:09:47Z session start | Reconcile evidence, run focused checks, publish checkpoint |
 | Hermes | No standing assignment in current project protocol | NOT TRACKED | None | No verified session entry | Do not assume work; register only when explicitly assigned |
 | Antigravity | Old 3DS port implementation, asset verification, build validation | DONE (session ended) | MASTER-RECON-001 | 2026-12-30: inventoried & analyzed Pass 1 of all 13 videos (5h34m), mapped 56 sectors/34 scripts/2,917 entities, published parity audit/gap register/roadmap, fixed `GAP-001` (`lost.ogg` sector music) | Resume from `TASKS/MASTER_GAP_REGISTER.md` (Milestone 2: hazards, death flash, boomerang) and Azahar test of `port3ds/nubs.3dsx` |
 

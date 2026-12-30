@@ -21,3 +21,9 @@
 - Estado: PENDIENTE.
 - ZIP 186 MB está en biblioteca ChatGPT, no GitHub.
 - Próximo paso: decidir almacenamiento compartido y permisos.
+
+## GAP001-EMU-VERIFY
+- Objetivo: resolver la pantalla negra observada al iniciar una partida en Azahar y verificar el cambio de música por transición de sector (`house` → `lost`) en el artefacto reconstruido exacto.
+- Estado: VERIFICACIÓN PENDIENTE.
+- Evidencia: `EVIDENCE/MASTER_RECONSTRUCTION_REPORT.md`, sección “Codex Recovery Verification”; el `.3dsx` cargó en Azahar 2127.1.1 y mostró título, pero al iniciar partida renderizó negro.
+- Criterio de aceptación: obtener una ejecución visible y repetible desde `s001_030_2_2` hasta `s003_030_4_2`; confirmar el cambio de pista y que la música del guion conserva prioridad. No iniciar GAP-002 hasta resolver esto o delimitarlo por separado.
