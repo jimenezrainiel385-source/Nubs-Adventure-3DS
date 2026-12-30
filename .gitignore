@@ -1,0 +1,38 @@
+# Original game material and extracted proprietary assets — never publish
+00_ORIGINAL/
+02_EXTRACTED/
+03_GRAPHICS/
+05_AUDIO/
+original_assets/
+original-assets/
+assets_original/
+*.apk
+*.aab
+*.obb
+*.ogg
+*.wav
+*.mp3
+*.flac
+*.cim
+
+# Generated ROMFS data and game builds
+port3ds/romfs/**
+!port3ds/romfs/.gitkeep
+port3ds/*.3dsx
+port3ds/*.elf
+port3ds/*.smdh
+port3ds/*.o
+port3ds/*.map
+port3ds/*.log
+port3ds/tests
+port3ds/*.sav
+port3ds/*.tmp
+
+# Local tooling / extracted source / caches
+codigo_original/
+builds/
+_cuarentena/
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db
