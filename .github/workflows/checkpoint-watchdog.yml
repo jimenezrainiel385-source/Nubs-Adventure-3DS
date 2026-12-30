@@ -4,6 +4,13 @@ on:
   schedule:
     - cron: "*/15 * * * *"
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "tools/checkpoint_watchdog.py"
+      - "tests/checkpoint_watchdog_test.py"
+      - "HANDOFF/CLAUDE_CURRENT_STATE.md"
+      - ".github/workflows/checkpoint-watchdog.yml"
 
 permissions:
   contents: read
@@ -16,12 +23,14 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Test watchdog parser and status handling
+        run: python -m unittest discover -s tests -p '*_test.py' -v
+
       - name: Check checkpoint freshness
         id: check
         continue-on-error: true
-        run: |
-          python tools/checkpoint_watchdog.py --max-age-minutes 45
-          
+        run: python tools/checkpoint_watchdog.py --max-age-minutes 45
+
       - name: Open or update recovery issue
         if: steps.check.outcome == 'failure'
         env:
@@ -35,7 +44,7 @@ jobs:
           else
             gh issue create --title "$title" --body "$body"
           fi
-          
+
       - name: Report healthy checkpoint
         if: steps.check.outcome == 'success'
         run: echo "Checkpoint is fresh or Claude is not marked as actively working."
