@@ -139,6 +139,11 @@ for x,y,w,h,n,ts in play:
     out=[]
     mi=ET.parse(f'{A}/sectors/{n}/m.xml').getroot().get('initialScript')
     if mi: out.append('I '+mi)
+    # Grass effect emitters, as MapRepresentation.load: grass tileset, variation 0 or 2, every other column,
+    # tile solid 1, 2 or 5 with air above. Layer "set" holds tileset and variation, two characters per tile.
+    mr=ET.parse(f'{A}/sectors/{n}/m.xml').getroot()
+    g=mr.find('tiles').text.split()[::-1]; st=mr.findtext('set'); st=st.split()[::-1] if st else ['0'*2*len(g[0])]*len(g)
+    out+=[f'P {i+0.5} {j+1}' for j in range(len(g)-1) for i in range(0,len(g[0]),2) if g[j][i] in '125' and g[j+1][i]=='0' and st[j][2*i]=='0' and st[j][2*i+1] in '02']
     for e in r.iter('myEntityData'):
         e=res(e); c=(e.get('class') or '').split('$')[-1]; sid=e.get('sid')
         if c=='ScriptTriggerData':

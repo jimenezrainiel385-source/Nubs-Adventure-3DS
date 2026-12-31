@@ -85,11 +85,12 @@ struct Game {
   }
 
   void loadEntities(){
-    zones.clear(); exits.clear(); spawns.clear(); pickups.clear(); actors.clear(); decos.clear(); initialScript="";
+    zones.clear(); exits.clear(); spawns.clear(); pickups.clear(); actors.clear(); decos.clear(); env.grass.clear(); initialScript="";
     FILE* f=fopen((root+"/ent/"+sector().name+".txt").c_str(),"rb"); if(!f) return; char l[256];
     while(fgets(l,sizeof l,f)){
       char k,s[64]={0}; long long sid; float x,y,w,h; int a,b;
       if(parseActor(l,actors)) continue;
+      if(sscanf(l,"P %f %f",&x,&y)==2){ env.addGrass(x,y); continue; }
       if(sscanf(l,"I %63s",s)==1) initialScript=s;
       else if(sscanf(l,"F %d %f %f",&a,&x,&y)==3) decos.push_back({0,a,x,y,x*1.73f+y*0.61f});
       else if(sscanf(l,"R %d %f %f",&a,&x,&y)==3) decos.push_back({1,a,x,y,0.f});
@@ -218,13 +219,19 @@ struct Game {
     if(canMove){ in.left|=user.left; in.right|=user.right; } if(canJump) in.jump|=user.jump;
     if(freeMove){ if(turn){ float c=cosf(turn*dt),s=sinf(turn*dt),x=fx*c-fy*s; fy=fx*s+fy*c; fx=x; mdir+=turn*dt; } hero.x+=fx*dt; hero.y+=fy*dt; hero.apex=hero.y; hero.ground=false; hero.vx=fx; hero.vy=0; }
     else if(script.active&&!anim.empty()){ hero.vx=hero.vy=0; } // scripted animation: no walking or gravity, as in the original
-    else hero.step(sector(),in,dt);
+    else {
+      bool wasGround=hero.ground; float fallVy=hero.vy;
+      hero.step(sector(),in,dt);
+      bool takeoff=wasGround&&!hero.ground&&hero.vy>0, landing=!wasGround&&hero.ground&&fallVy<-5;
+      if((takeoff||landing)&&!skipping) env.triggerDust(hero.x,hero.y-Hero::H/2);
+    }
     for(auto& a:actors) a.step(sector(),dt);
     effects.step(dt);
     cam.step(camFixed?camX:hero.x,camFixed?camY:hero.y,camFixed&&camInstant,!camFixed&&!freeMove&&anim.empty(),hero.vx,hero.vy,dt);
     bool hasCp=false; float cpx=0,cpy=0;
     for(auto& sp:spawns) if(isCheckpoint(sp.sid)){ hasCp=true; cpx=sp.x; cpy=sp.y-0.89f; if(sp.sid==save.spawn) break; }
-    env.step(dt,decos,camFixed?camX:hero.x,camFixed?camY:hero.y,hasCp,cpx,cpy);
+    float vx=std::max(12.5f,std::min(cam.x,sector().cols-12.5f)), vy=std::max(7.5f,std::min(cam.y,sector().rows-7.5f)); // what is on screen
+    env.step(dt,decos,vx,vy,hasCp,cpx,cpy);
   }
   void update(const Input& in,bool confirm,float dt){
     if(fade!=fadeTarget){ float d=fadeSpeed*dt; fade=fade<fadeTarget?std::min(fadeTarget,fade+d):std::max(fadeTarget,fade-d); }

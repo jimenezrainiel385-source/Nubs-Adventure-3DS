@@ -1,21 +1,40 @@
-# Master Reconstruction System — INFRA-001
+# Master Media Reconstruction System — INFRA-002
 
-## Existing evidence
+## Actual pipeline
 
-`RESEARCH/MASTER_VIDEO_INDEX.md` documents the historic Pass 1 sampling of 13 local MKVs. `analysis/master_reconstruction/` is gitignored and may contain prior contact sheets and extraction scripts. Its presence and historic reports do not establish current frame-level coverage or current media-tool availability.
+The local-only pipeline is `tools/video_reconstruction/pipeline.py`. It probes and hashes source files, extracts a 2 FPS 320×240 JPEG stream, uses adjacent grayscale mean absolute pixel difference to flag visual-change candidates, saves 4 FPS 480×360 sequence windows around candidates, deduplicates exact JPEG bytes, generates periodic and candidate contact sheets, and writes an indexed checkpoint after each video.
 
-## Metadata index
+Default candidate rule: mean absolute luminance difference ≥ `0.16`, with a 4-second cooldown. This is an algorithmic observation only. Candidate records remain `CANDIDATE` and `UNVERIFIED`; no sector, character, or mechanic is inferred automatically. The sequence window is five seconds on either side, with overlapping windows merged.
 
-Create/update a local SHA-256 inventory:
+## Output and recovery
+
+All raw frames, sequence frames, contact sheets, metadata, checkpoints, and query indices belong under gitignored `analysis/master_reconstruction/`. INFRA-002 run output:
+
+- `manifests/video-index-INFRA-002.json`: current FFprobe metadata and source SHA-256 records.
+- `infra002/run-20261230/checkpoint.json`: per-video completion, settings, elapsed time, output size, source hash and result counts.
+- `infra002/run-20261230/reconstruction-index.json`: source metadata, frame paths/timestamps, candidate events, sequence links and contact sheets.
+- `infra002/run-20261230/hash-validation.json`: comparison with the INFRA-001 manifest.
+- `infra002/run-20261230/summary.json`: totals and run duration.
+
+Re-run the same command with `--resume`. It skips a video only when its source SHA, pipeline settings, recorded frames and contact sheets match. Interrupted `.partial` extraction folders are disposable pipeline work, not validated evidence; a resume reruns only that video. Source hash or settings changes create a different versioned per-video directory.
+
+## Query
+
+The original `query.py` commands remain supported. Add `--reconstruction-index` to retrieve real frame paths and event/sequence records:
 
 ```powershell
-python tools/video_reconstruction/query.py inventory --source "C:\Users\jimen\Downloads\Nubs adventure\GAMEPLAYS VIDEOS"
+python tools/video_reconstruction/query.py query --reconstruction-index analysis/master_reconstruction/infra002/run-20261230/reconstruction-index.json --video P03 --time 00:12:34 --near 2
+python tools/video_reconstruction/query.py query --reconstruction-index analysis/master_reconstruction/infra002/run-20261230/reconstruction-index.json --id P01-EV-000001
+python tools/video_reconstruction/query.py query --reconstruction-index analysis/master_reconstruction/infra002/run-20261230/reconstruction-index.json --id P01-SQ-00001
+python tools/video_reconstruction/query.py query --reconstruction-index analysis/master_reconstruction/infra002/run-20261230/reconstruction-index.json --event visual_change
 ```
 
-The index is written under gitignored `analysis/master_reconstruction/manifests/`. ffprobe adds duration, dimensions, frame rate, codec and audio facts when available. Without it, those fields remain null and `probe_status` is `BLOCKED`; do not fill them from assumptions. Run `query --index ... --video P03 --time 00:12:34` to locate a source. To extract a frame when ffmpeg is installed, provide `extract --video P03 --time 00:12:34 --output <path outside Git>`.
+Each frame record carries a stable ID, approximate sample timestamp, local path, SHA-256, resolution, duplicate reference, and evidence state. Timestamps are generated from the configured frame rate and numbered extraction order.
 
-Extraction is resumable by timestamp and output path but does not yet implement scene/event detection, adaptive sequences, deduplication, or contact sheet generation. Event query accepts an explicitly authored JSON array and never treats pixel change as semantic identification.
+## Existing game reconstruction
 
-## Evidence rules
+The index carries nullable links for sector, entity and mechanic. Do not populate them from visual change alone. Cross-reference candidates with the existing master documents and enter a relation only when the source evidence and timestamp support it. Historic coarse sheets remain untouched.
 
-Keep algorithmic observations distinct from human descriptions. Label state `INVESTIGATED`, `IMPLEMENTED`, `COMPILED`, `EXECUTED`, `PROBADO EN TESTS`, `PROBADO EN EMULADOR`, and `VERIFICADO EN HARDWARE` independently. Original videos and derived frames stay outside GitHub.
+## Evidence protection
+
+Original videos and all derived images stay outside GitHub. `analysis/` is ignored. Verify `git status` and `git ls-files analysis` before publication. The public branch contains only tools, tests, schemas/metadata policy and documentation.

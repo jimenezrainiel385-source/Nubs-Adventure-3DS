@@ -25,7 +25,7 @@ struct Cloud {
   static constexpr float SPAN = 720.f;
 };
 
-enum ParticleKind : unsigned char { PK_POLLEN = 0, PK_SMOKE = 1, PK_CHECKPOINT = 2 };
+enum ParticleKind : unsigned char { PK_POLLEN = 0, PK_SMOKE = 1, PK_CHECKPOINT = 2, PK_DUST = 3, PK_HOPPER = 4 };
 
 enum CheckpointState : unsigned char {
   CP_UNACTIVATED = 0, // First encounter: dormant base, NO ghost echo
@@ -43,6 +43,12 @@ struct EnvParticle {
   float size = 1;       // world px
 };
 
+struct GrassEmitter {
+  float x = 0, y = 0, wait = 0;
+  float hop[2] = {0, 0};
+  bool seen = false;
+};
+
 struct SmokeEmitter {
   float x = 0, y = 0;
   float acc = 0;
@@ -50,7 +56,8 @@ struct SmokeEmitter {
 
 struct EnvState {
   static constexpr float CAMERA_ZOOM = 2.0f; // Old 3DS 400x240: crisp 2x integer pixel scale (200x120 world px)
-  static constexpr int MAX_PARTICLES = 96;
+  static constexpr int MAX_PARTICLES = 128;
+  std::vector<GrassEmitter> grass;
   static constexpr int MAX_CLOUDS = 6;
   static constexpr int MAX_EMITTERS = 4;
   static constexpr float CP_ACTIVATE_DURATION = 1.4f;
@@ -65,7 +72,6 @@ struct EnvState {
   int emitterCount = 0;
   int nextSlot = 0;
   unsigned rng = 0x13579BDFu;
-  float pollenAcc = 0;
   float cpMoteAcc = 0;
 
   // Checkpoint visual state machine (separate from Save persistence).
@@ -94,7 +100,6 @@ struct EnvState {
     dark = isDark;
     tileset = ts;
     emitterCount = 0;
-    pollenAcc = 0;
     cpMoteAcc = 0;
     cpState = CP_UNACTIVATED;
     cpSid = 0;
@@ -159,6 +164,53 @@ struct EnvState {
     }
   }
 
+  // jumpDust1.particle: 2 motes, 1.0..1.5 s, 30..35 px/s, 100..160 deg, gravity -15.
+  // When it is emitted (takeoff and landing, at the feet) is inferred, not taken from the Java.
+  void triggerDust(float x, float y) {
+    for (int i = 0; i < 2; i++) {
+      float ang = (100.f + nextRand() * 60.f) * 0.0174533f;
+      float spd = (30.f + nextRand() * 5.f) / 8.f;
+      spawnParticle(PK_DUST, x, y, cosf(ang) * spd, sinf(ang) * spd, 1.f + nextRand() * 0.5f, 1.f);
+    }
+  }
+
+  // grass1.particle (pollen + two tiny grasshoppers) on grass surface tiles, as placed by MapRepresentation.load.
+  // Only emitters inside the screen run; the others cost one comparison and keep nothing alive.
+  static constexpr float VIEW_X = 13.5f, VIEW_Y = 8.5f; // half screen in tiles (12.5 x 7.5) plus one tile
+  static bool inView(float x, float y, float camX, float camY) { return fabsf(x - camX) < VIEW_X && fabsf(y - camY) < VIEW_Y; }
+  void addGrass(float x, float y) { grass.push_back({x, y, 0, {0, 0}, false}); }
+
+  void stepGrass(float dt, float camX, float camY) {
+    for (auto& g : grass) {
+      if (!inView(g.x, g.y, camX, camY)) { g.seen = false; continue; }
+      bool entering = !g.seen;
+      if (entering) { g.seen = true; g.hop[0] = 5.f + nextRand() * 5.f; g.hop[1] = 5.f + nextRand() * 5.f; }
+      else g.wait -= dt;
+      if (entering || g.wait <= 0) { // at most one pollen per emitter, 5..10 s, then about 1 s of pause
+        float life = 5.f + nextRand() * 5.f, age = entering ? nextRand() * life : 0;
+        float ang = (45.f + nextRand() * 90.f) * 0.0174533f, spd = (3.f + nextRand()) / 8.f;
+        float x = g.x + nextRand() - 0.5f;
+        spawnParticle(PK_POLLEN, x + cosf(ang) * spd * age, g.y + sinf(ang) * spd * age, cosf(ang) * spd, sinf(ang) * spd, life, 1.f);
+        particles[(nextSlot + MAX_PARTICLES - 1) % MAX_PARTICLES].life = age;
+        g.wait = life - age + nextRand();
+      }
+      for (int side = 0; side < 2; side++) {
+        g.hop[side] -= dt;
+        if (g.hop[side] > 0) continue;
+        g.hop[side] = 5.f + nextRand() * 5.f;
+        float high = side ? 100.f + nextRand() * 50.f : 30.f + nextRand() * 50.f;
+        spawnParticle(PK_HOPPER, g.x + nextRand() - 0.5f, g.y, 20.f + nextRand() * 5.f, high, 1.5f, 1.f);
+        particles[(nextSlot + MAX_PARTICLES - 1) % MAX_PARTICLES].phase = (float)side;
+      }
+    }
+  }
+
+  // Piecewise linear timeline, as libGDX particle values use.
+  static float curve(float t, const float* at, const float* v, int n) {
+    for (int i = 1; i < n; i++) if (t <= at[i]) return v[i - 1] + (v[i] - v[i - 1]) * (t - at[i - 1]) / (at[i] - at[i - 1]);
+    return v[n - 1];
+  }
+
   int activeParticleCount() const {
     int n = 0;
     for (int i = 0; i < MAX_PARTICLES; i++) if (particles[i].active) n++;
@@ -195,14 +247,19 @@ struct EnvState {
   static float particleAlpha(const EnvParticle& p) {
     float t = p.life / p.maxLife;
     if (t < 0 || t >= 1) return 0;
-    if (p.kind == PK_POLLEN) {
-      if (t < 0.22f) return (t / 0.22f) * 0.65f;
-      if (t > 0.65f) return ((1.f - t) / 0.35f) * 0.65f;
-      return 0.65f;
+    if (p.kind == PK_POLLEN) { // Transparency of the "pollen" emitter
+      static const float at[] = {0, 0.226f, 0.644f, 1}, v[] = {0, 0.509f, 0.456f, 0};
+      return curve(t, at, v, 4);
     }
+    if (p.kind == PK_HOPPER) return 1.f - t;
     if (p.kind == PK_SMOKE) {
       if (t < 0.15f) return (t / 0.15f) * 0.48f;
       return (1.f - (t - 0.15f) / 0.85f) * 0.48f;
+    }
+    if (p.kind == PK_DUST) {
+      if (t < 0.2f) return t / 0.2f;
+      if (t < 0.89f) return (0.89f - t) / 0.69f;
+      return 0;
     }
     // PK_CHECKPOINT
     if (t < 0.10f) return t / 0.10f;
@@ -240,27 +297,9 @@ struct EnvState {
       }
     }
 
-    // 3. Pollen sprouting gently from ground flowers (grass1.particle).
-    if (isOutdoor() && !decos.empty()) {
-      pollenAcc += dt;
-      if (pollenAcc >= 0.55f) {
-        pollenAcc = 0;
-        // Pick a nearby flower around the camera if available.
-        int chosen = -1;
-        for (int tries = 0; tries < 6; tries++) {
-          int idx = (int)(nextRand() * decos.size()) % (int)decos.size();
-          const Deco& d = decos[idx];
-          if (d.kind != 0) continue;
-          if (fabsf(d.x - camX) < 22.f && fabsf(d.y - camY) < 15.f) { chosen = idx; break; }
-        }
-        if (chosen >= 0) {
-          const Deco& d = decos[chosen];
-          spawnParticle(PK_POLLEN, d.x + (nextRand() - 0.5f) * 0.8f, d.y + 0.25f,
-                        (nextRand() - 0.5f) * 0.25f, 0.38f + nextRand() * 0.18f,
-                        4.5f + nextRand() * 3.5f, 1.5f);
-        }
-      }
-    }
+    // 3. Pollen and grasshoppers from the grass surface on screen (grass1.particle).
+    if (isOutdoor()) stepGrass(dt, camX, camY);
+    (void)decos;
 
     // 4. Soft ambient glow motes rising only from activated/activating checkpoints.
     if (hasCp && cpState != CP_UNACTIVATED && fabsf(cpX - camX) < 24.f && fabsf(cpY - camY) < 16.f) {
@@ -279,15 +318,30 @@ struct EnvState {
       if (!p.active) continue;
       p.life += dt;
       if (p.life >= p.maxLife) { p.active = false; continue; }
-      if (p.kind == PK_POLLEN) {
-        float sway = sinf(p.life * 2.2f + p.phase) * 0.25f;
-        p.x += (p.vx + sway) * dt;
+      if ((p.kind == PK_POLLEN || p.kind == PK_HOPPER) && !inView(p.x, p.y, camX, camY)) { p.active = false; continue; }
+      if (p.kind == PK_POLLEN) { // velocity plus a wind that swings between -2 and +2 px/s
+        static const float at[] = {0, .084f, .142f, .244f, .342f, .401f, .497f, .597f, .653f, .750f, .852f, .902f, 1};
+        static const float wv[] = {0, .191f, .809f, 1, .815f, .169f, 0, .169f, .831f, 1, .826f, .163f, 0};
+        float wind = (-2.f + 4.f * curve(p.life / p.maxLife, at, wv, 13)) / 8.f;
+        p.x += (p.vx + wind) * dt;
         p.y += p.vy * dt;
+      } else if (p.kind == PK_HOPPER) { // vx = top speed (px/s), vy = start angle: it arcs down
+        float t = p.life / p.maxLife, low = p.phase > 0.5f ? 270.f : -90.f;
+        static const float at[] = {0, 0.329f, 1}, sv[] = {1, 0.469f, 0};
+        float ang = (low + (p.vy - low) * (1.f - t)) * 0.0174533f;
+        float spd = (10.f + (p.vx - 10.f) * curve(t, at, sv, 3)) / 8.f;
+        p.x += cosf(ang) * spd * dt;
+        p.y += sinf(ang) * spd * dt;
       } else if (p.kind == PK_SMOKE) {
         float progress = p.life / p.maxLife;
         float wind = 0.5f * progress; // chimneySmoke1 wind grows over life
         p.x += (p.vx + wind) * dt;
         p.y += p.vy * dt;
+      } else if (p.kind == PK_DUST) {
+        float t = p.life / p.maxLife; // velocity curve 1 -> 0.22 at 34% -> 0
+        float k = t < 0.342f ? 1.f - 0.776f * (t / 0.342f) : 0.224f * (1.f - t) / 0.658f;
+        p.x += p.vx * k * dt;
+        p.y += (p.vy * k - 15.f / 8.f * p.life) * dt;
       } else {
         // PK_CHECKPOINT: slight upward float and gentle drag
         p.vx *= 1.f - std::min(1.f, dt * 1.5f);

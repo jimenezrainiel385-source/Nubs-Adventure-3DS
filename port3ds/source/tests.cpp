@@ -14,6 +14,8 @@ int main(){
   CHECK(jump(1)<2.2f); CHECK(jump(60)>4&&jump(60)<5);
   Sector sl=flat(); for(int k=0;k<20;k++){ sl.tiles[(10+k)*63+10+k]='5'; for(int i=11+k;i<63;i++) sl.tiles[(10+k)*63+i]='1'; }
   { Hero h; h.place(11,11+Hero::H/2); h.ground=true; Input r; r.right=true; float x=h.x,y=h.y; for(int i=0;i<60;i++) h.step(sl,r,1.f/60); float d=hypotf(h.x-x,h.y-y); CHECK(fabsf(d-7)<0.4f); CHECK(h.x-x<5.5f); }
+  // everything below needs the converted game data: say so instead of crashing without it
+  { FILE* f=fopen("romfs/sectors.txt","rb"); if(!f){ printf("SIN DATOS: falta romfs/sectors.txt (ejecutar convert.py). Pruebas sin datos: %d de %d correctas; el resto NO SE EJECUTO.\n",total-fails,total); return 2; } fclose(f); }
   // new game
   { Game h; CHECK(h.init("romfs","fall.sav")); remove("fall.sav"); h.newGame(); CHECK(h.actors.size()==4); // door, facade, Wiley, Marv
     float wiley=0,marv=0,shake=0; int n=0; std::set<std::string> heard;

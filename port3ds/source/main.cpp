@@ -152,6 +152,14 @@ int main(){
             C2D_PlainImageTint(&tint,C2D_Color32(187,194,142,ab),1.0f);
             float sz=std::max(1.f,pt.size*z);
             drawRect(sprites["simpleParticle"],sx-sz/2,sy-sz/2,sz,sz,0.25f,&tint);
+          } else if(pt.kind==PK_HOPPER&&sprites.count("simpleParticle")){
+            C2D_PlainImageTint(&tint,C2D_Color32(114,114,105,ab),1.0f);
+            float sz=std::max(1.f,pt.size*z);
+            drawRect(sprites["simpleParticle"],sx-sz/2,sy-sz/2,sz,sz,0.25f,&tint);
+          } else if(pt.kind==PK_DUST&&sprites.count("simpleParticle")){
+            C2D_PlainImageTint(&tint,C2D_Color32(47,43,25,ab),1.0f);
+            float sz=std::max(1.f,pt.size*z);
+            drawRect(sprites["simpleParticle"],sx-sz/2,sy-sz/2,sz,sz,0.27f,&tint);
           } else if(pt.kind==PK_SMOKE&&sprites.count("smokeParticle1")){
             C2D_PlainImageTint(&tint,C2D_Color32(151,151,151,ab),1.0f);
             float sz=pt.size*z;
