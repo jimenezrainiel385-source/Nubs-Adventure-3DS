@@ -7,6 +7,7 @@
 #include "camera.hpp"
 #include "env.hpp"
 
+#include "dialog.hpp"
 struct Save {
   int bx=1,by=30; long long spawn=0; int houseBuilt=0,money=0; bool boomerang=false,umbrella=false;
   std::set<std::string> scripts,items; std::set<long long> diamonds,keys,signGates,sliverGates,keyGates,switches,beamers,riddles;
@@ -70,7 +71,7 @@ struct Game {
   float camX=0,camY=0,zoomMul=1,fade=0,fadeTarget=0,fadeSpeed=0,tipTime=0; std::string anim,dialogId,speaker,tip,notice;
   Input pad; bool freeMove=false; float fx=0,fy=0,turn=0; int pendingX=-999,pendingY=0;
 
-  bool init(const std::string& r,const std::string& sv){ root=r; savePath=sv; sectors=loadSectors(r+"/sectors.txt"); loadCheckpoints(); loadEnvMeta(); return !sectors.empty(); }
+  bool init(const std::string& r,const std::string& sv){ root=r; savePath=sv; sectors=loadSectors(r+"/sectors.txt"); loadCheckpoints(); loadDialogData(); loadEnvMeta(); return !sectors.empty(); }
   int sectorAt(int bx,int by)const{ for(size_t i=0;i<sectors.size();i++) if(sectors[i].contains(bx,by)) return (int)i; return -1; }
   const Sector& sector()const{ return sectors[cur]; }
 
@@ -168,12 +169,26 @@ struct Game {
     if(!strcmp(kind,"sign")) return save.signs.count(atoi(arg))>0;
     return false;
   }
+  Dialog dlg; std::map<std::string,std::string> text; std::map<std::string,AvatarRegion> avatars;
+  void loadDialogData(){
+    FILE* f=fopen((root+"/text_es.txt").c_str(),"rb"); static char l[1024];
+    while(f&&fgets(l,sizeof l,f)){ l[strcspn(l,"\r\n")]=0; char* t=strchr(l,'\t'); if(t){ *t=0; text[l]=t+1; } }
+    if(f) fclose(f);
+    f=fopen((root+"/avatars.txt").c_str(),"rb"); char n[64]; AvatarRegion a;
+    while(f&&fscanf(f,"%63s %d %d %d %d",n,&a.x,&a.y,&a.w,&a.h)==5) avatars[n]=a;
+    if(f) fclose(f);
+  }
   void runScript(float dt,bool confirm){
     if(!script.active) return;
     if(script.wait>0){ script.wait-=dt; return; }
     if(talking){
-      bool expired=false; if(talkTime>0){ talkTime-=dt; expired=talkTime<=0; }
-      if(!confirm&&!skipping&&!expired) return; talking=false;
+      if(!skipping){
+        dlg.update(dt,confirm);
+        // autoContinueAfter counts from the moment the text is complete, as in the original
+        if(talkTime>0&&dlg.ready()){ talkTime-=dt; if(talkTime<=0) dlg.finished=true; }
+        if(!dlg.finished) return;
+      }
+      talking=false;
     }
     while(script.active&&script.pc<script.cmds.size()){
       const char* c=script.cmds[script.pc++].c_str(); char a[64]={0},b[64]={0}; float v=0,w=0,z=0,u=0; int n=0;
@@ -204,7 +219,13 @@ struct Game {
       else if(sscanf(c,"hide %f",&v)==1) hidden=v!=0;
       else if(!strncmp(c,"anim",4)) anim=strlen(c)>5?c+5:"";
       else if(sscanf(c,"tip %63s",a)==1){ tip=a; tipTime=6; }
-      else if(sscanf(c,"dialog %63s %63s %f",a,b,&v)>=2){ dialogId=a; speaker=b; talking=true; talkTime=v; return; }
+      else if(sscanf(c,"dialog %63s %63s %f",a,b,&v)>=2){
+        char av[64]="-"; int side=0; sscanf(c,"dialog %*s %*s %*s %63s %d",av,&side);
+        dialogId=a; speaker=b; talking=true; talkTime=v;
+        auto t=text.find(dialogId); auto r=avatars.find(av);
+        dlg.open(speaker,t==text.end()?dialogId:t->second,r==avatars.end()?AvatarRegion():r->second,side!=0);
+        return;
+      }
       else if(sscanf(c,"sector %f %f",&v,&w)==2){ int X=(int)v,Y=(int)w; finish(); travel(X,Y,0,0,true); return; }
     }
     if(script.active) finish();

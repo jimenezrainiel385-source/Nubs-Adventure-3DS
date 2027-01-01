@@ -108,7 +108,7 @@ def compile_(el,out):
         elif t=='hide' and g('sid')=='1': c=f"hide {int(yn(g('enable')))}"
         elif t=='playAnimation' and g('sid')=='1': c=f"anim {g('animation') or ''}"
         elif t=='controlTip': c=f"tip {g('text').replace(' ','_')}"
-        elif t=='dialog' and g('id'): c=f"dialog {g('id')} {(g('avatarName') or '-').replace(' ','_')} {g('autoContinueAfter') or 0}"
+        elif t=='dialog' and g('id'): c=f"dialog {g('id')} {(g('avatarName') or '-').replace(' ','_')} {g('autoContinueAfter') or 0} {g('avatar') or '-'} {int(yn(g('avatarRight')))}"
         elif t=='cameraHit': c=f"hit {g('intensity') or 0}"
         elif t=='cameraShake': c=f"shake {g('intensity') or 0} {g('time') or 0} {g('risePercentage') or 0} {g('fallPercentage') or 1}"
         elif t=='showMark': c=f"mark {g('sid')} {int(yn(g('question')))}"
@@ -182,4 +182,26 @@ for p in glob.glob(A+'/I18n/dialogs_es.properties'):
     for l in open(p,encoding='utf-8',errors='replace'):
         if '=' in l and not l.startswith('#'): k,v=l.rstrip('\n').split('=',1); loc[k.strip()]=v.strip()
 open(O+'/text_es.txt','w',encoding='utf-8',newline='\n').write(''.join(f'{k}\t{v}\n' for k,v in loc.items()))
+# --- Lower-screen dialog UI (texture 'ui' 512x512: background, font cells, A button) and portrait regions ---
+from PIL import Image, ImageDraw, ImageFont
+import re, os
+UI=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','Pantalla Inferior')
+with open(O+'/avatars.txt','w',newline='\n') as f:
+    for m in re.finditer(r'^(avatar\w+)\n.*\n\s*xy: (\d+), (\d+)\n\s*size: (\d+), (\d+)',open(A+'/entities/entities.atlas').read(),re.M):
+        f.write(' '.join(m.groups())+'\n')
+ui=Image.new('RGBA',(512,512),(0,0,0,0))
+bg=Image.open(os.path.join(UI,'Fondo_Inf.png')).convert('RGBA'); assert bg.size==(320,240); ui.paste(bg,(0,0))
+# every character used by the dialog texts and names, so no glyph is ever missing
+chars=sorted(set(''.join(loc.values())+''.join(map(chr,range(32,127)))+'áéíóúüñÁÉÍÓÚÜÑ¿¡…')-set('\r\n\t'))
+assert len(chars)<=16*32
+try: font=ImageFont.truetype(A+'/fonts/PressStart2PCustom.ttf',32/3)  # 10.67 px advance, as in the mockup
+except TypeError: font=ImageFont.truetype(A+'/fonts/PressStart2PCustom.ttf',11)
+for i,ch in enumerate(chars):
+    cell=Image.new('L',(12,16),0); ImageDraw.Draw(cell).text((0,11),ch,font=font,fill=255,anchor='ls')
+    white=Image.new('RGBA',(12,16),(255,255,255,0)); white.putalpha(cell); ui.paste(white,(320+i%16*12,i//16*16))
+button=Image.open(os.path.join(UI,'Botón «A» pixelado crema con brillo.png')).convert('RGBA')
+button=button.crop(button.getchannel('A').point(lambda a:255 if a>32 else 0).getbbox())
+button.thumbnail((20,20),Image.LANCZOS); ui.paste(button,(0,240))
+tex_rgba8(ui,O+'/tex/ui.bin')
+open(O+'/ui_font.txt','w').write('\n'.join(str(ord(c)) for c in chars)+'\n')
 print(len(play),'sectors')

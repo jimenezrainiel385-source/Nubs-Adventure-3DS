@@ -14,7 +14,7 @@ static std::map<std::string,Tex> cache; static unsigned frame=0;
 static C3D_Tex* texture(const std::string& name,int size,GPU_TEXCOLOR fmt=GPU_RGBA5551){
   auto it=cache.find(name);
   if(it==cache.end()){
-    if(cache.size()>=12){ auto old=cache.end(); for(auto i=cache.begin();i!=cache.end();++i) if(i->first!="entities"&&i->second.used!=frame&&(old==cache.end()||i->second.used<old->second.used)) old=i;
+    if(cache.size()>=12){ auto old=cache.end(); for(auto i=cache.begin();i!=cache.end();++i) if(i->first!="entities"&&i->first!="ui"&&i->second.used!=frame&&(old==cache.end()||i->second.used<old->second.used)) old=i;
       if(old!=cache.end()){ if(old->second.ok) C3D_TexDelete(&old->second.t); cache.erase(old);} }
     it=cache.emplace(name,Tex()).first; FILE* f=fopen(("romfs:/tex/"+name+".bin").c_str(),"rb");
     if(f){ Tex& x=it->second; if(C3D_TexInit(&x.t,size,size,fmt)){ x.ok=fread(x.t.data,1,x.t.size,f)==x.t.size; C3D_TexSetFilter(&x.t,GPU_NEAREST,GPU_NEAREST); C3D_TexFlush(&x.t); if(!x.ok) C3D_TexDelete(&x.t);} fclose(f);} }
@@ -35,6 +35,30 @@ struct Sounds { struct Clip { s16* data=nullptr; int n=0,ch=1,rate=44100; }; std
     ndspChnWaveBufClear(k+1); ndspChnSetRate(k+1,c.rate); ndspChnSetFormat(k+1,c.ch==2?NDSP_FORMAT_STEREO_PCM16:NDSP_FORMAT_MONO_PCM16);
     float mix[12]={s.volume,s.volume}; ndspChnSetMix(k+1,mix); wb[k]={}; wb[k].data_vaddr=c.data; wb[k].nsamples=c.n; ndspChnWaveBufAdd(k+1,&wb[k]); }
   void release(){ for(auto& c:clips) linearFree(c.second.data); clips.clear(); } };
+// Lower-screen dialog following the approved mockup. Texture "ui": background, font cells, A button.
+static void drawDialog(const Dialog& d,const std::map<char32_t,int>& glyphs){
+  C3D_Tex* ui=texture("ui",512,GPU_RGBA8); if(!ui) return;
+  const DialogLayout o=d.layout();
+  auto part=[&](C3D_Tex* t,int size,int x,int y,int w,int h,float X,float Y,float depth,float sx,float sy,const C2D_ImageTint* tint){
+    Tex3DS_SubTexture s={(u16)w,(u16)h,x/(float)size,1-y/(float)size,(x+w)/(float)size,1-(y+h)/(float)size};
+    C2D_DrawImageAt(C2D_Image{t,&s},X,Y,depth,tint,sx,sy); };
+  part(ui,512,0,0,320,240,0,0,0.1f,1,1,nullptr);
+  const u32 box=C2D_Color32(255,255,255,204);
+  // rounded corners from non-overlapping strips, so the transparency stays constant
+  static const int inset[6]={5,3,2,1,1,0};
+  for(int i=0;i<6;i++){ C2D_DrawRectSolid(o.boxX+inset[i],o.boxY+i,0.3f,o.boxW-2*inset[i],1,box);
+    C2D_DrawRectSolid(o.boxX+inset[i],o.boxY+o.boxH-1-i,0.3f,o.boxW-2*inset[i],1,box); }
+  C2D_DrawRectSolid(o.boxX,o.boxY+6,0.3f,o.boxW,o.boxH-12,box);
+  if(o.scale) if(C3D_Tex* e=texture("entities",1024,GPU_RGBA8))
+    part(e,1024,d.avatar.x,d.avatar.y,d.avatar.w,d.avatar.h,o.portraitX,o.portraitY,0.5f,d.right?-o.scale:o.scale,o.scale,nullptr);
+  C2D_ImageTint black; C2D_PlainImageTint(&black,C2D_Color32(20,20,20,255),1.0f);
+  int left=(int)d.shown;
+  if(d.page<d.pages.size()) for(size_t l=0;l<d.pages[d.page].size();l++){ const std::u32string& line=d.pages[d.page][l];
+    for(size_t i=0;i<line.size()&&left>0;i++,left--){ auto g=glyphs.find(line[i]); if(g==glyphs.end()) g=glyphs.find(U'?'); if(g==glyphs.end()) continue;
+      part(ui,512,320+g->second%16*12,g->second/16*16,12,16,floorf(o.textX+i*Dialog::ADVANCE),o.textY-3+(float)l*Dialog::LINE_H,0.7f,1,1,&black); } }
+  C2D_ImageTint alpha; C2D_AlphaImageTint(&alpha,d.ready()?1.0f:0.35f);
+  part(ui,512,0,240,20,20,o.buttonX,o.buttonY,0.8f,1,1,&alpha);
+}
 int main(){
   gfxInitDefault(); romfsInit(); C3D_Init(C3D_DEFAULT_CMDBUF_SIZE); C2D_Init(C2D_DEFAULT_MAX_OBJECTS); C2D_Prepare();
   C3D_RenderTarget* top=C2D_CreateScreenTarget(GFX_TOP,GFX_LEFT); C3D_RenderTarget* bot=C2D_CreateScreenTarget(GFX_BOTTOM,GFX_LEFT);
@@ -45,6 +69,7 @@ int main(){
   std::map<std::string,Anim> sprites; { FILE* f=fopen("romfs:/sprites.txt","rb"); Anim a={}; char n[64]; while(f&&fscanf(f,"%63s %d %d %d %d",n,&a.x,&a.y,&a.w,&a.h)==5) sprites[n]=a; if(f) fclose(f); }
   std::map<std::string,std::string> text; { FILE* f=fopen("romfs:/text_es.txt","rb"); static char l[1024]; while(f&&fgets(l,sizeof l,f)){ l[strcspn(l,"\r\n")]=0; char* s=strchr(l,'\t'); if(s){ *s=0; text[l]=s+1; } } if(f) fclose(f); }
   if(!ok||!anims.count("heroIdle")){ consoleInit(GFX_BOTTOM,nullptr); printf("Faltan datos en romfs. SELECT sale."); while(aptMainLoop()){ hidScanInput(); if(hidKeysDown()&KEY_SELECT) break; gspWaitForVBlank(); } gfxExit(); return 1; }
+  std::map<char32_t,int> glyphs; { FILE* f=fopen("romfs:/ui_font.txt","rb"); unsigned c; int i=0; while(f&&fscanf(f,"%u",&c)==1) glyphs[c]=i++; if(f) fclose(f); }
   Save probe; bool hasSave=probe.read(SAVE), title=true;
   Music music; Sounds sounds; bool audio=R_SUCCEEDED(ndspInit());
   if(audio){ for(const char* n:{"doorOpen","doorClose","houseFight","nubsKickedOutOfHouse","nubsKicked","wormInitialEmerge","wormCatch","houseBurning","notification"}) sounds.load(n); music.start("music"); }
@@ -248,12 +273,13 @@ int main(){
       }
       if(g.fade>0) C2D_DrawRectSolid(0,0,0.6f,400,240,C2D_Color32(0,0,0,(u8)(255*std::min(1.f,g.fade))));
       if(bars>0){ C2D_DrawRectSolid(0,0,0.7f,400,24*bars,black); C2D_DrawRectSolid(0,240-24*bars,0.7f,400,24*bars,black); }
-      if(g.talking){ C2D_DrawRectSolid(10,150,0.8f,380,80,C2D_Color32(20,20,30,235)); auto it=text.find(g.dialogId); say(g.speaker+": "+(it==text.end()?g.dialogId:it->second),18,156,0.5f); }
       if(g.tipTime>0&&!g.tip.empty()) say(g.tip=="move"?"Cruceta: moverse":g.tip=="jump"?"A: saltar":g.tip=="interact"?"B: interactuar (pendiente)":"Mapa (pantalla inferior)",20,30,0.55f);
       if(hero.dead) say("A: reaparecer",150,100,0.6f);
       if(!g.notice.empty()){ say(g.notice,20,200,0.5f); noticeTime+=dt; if(noticeTime>3){ g.notice=""; noticeTime=0; } }
     }
     C2D_TargetClear(bot,C2D_Color32(20,20,30,255)); C2D_SceneBegin(bot);
+    if(!title&&g.talking) drawDialog(g.dlg,glyphs);
+    else {
     if(!title){
       const Sector& s=g.sector(); bool follow=g.hidden&&g.cam.ready; float ox=s.x*63+(follow?g.cam.x:g.hero.x), oy=s.y*63+(follow?g.cam.y:g.hero.y); const float k=36.f/63;
       for(auto& q:g.sectors){ if(!g.save.visited.count({q.x,q.y})) continue; float X=160+(q.x*63-ox)*k, Y=120-((q.y+q.h)*63-oy)*k;
@@ -263,6 +289,7 @@ int main(){
       say(g.script.active&&g.script.canSkip?"START: saltar escena":"Guardado automático",6,196,0.45f);
     }
     say("L música   SELECT salir",6,218,0.4f);
+    }
     C3D_FrameEnd(0);
   }
   if(music.v){ stb_vorbis_close(music.v); } ndspExit(); sounds.release(); if(music.mem) linearFree(music.mem);
